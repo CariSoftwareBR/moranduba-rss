@@ -88,6 +88,21 @@ Abre **http://localhost:8285/setup**, pega el token, elige **SQLite** y crea tu 
 <br>
 <br>
 
+<h3 align="center">¿Por qué “Moranduba”?</h3>
+
+<div align="center">
+
+**Moranduba** (mo‑ran‑DU‑ba) es una palabra del tupí antiguo que significa **noticia**: novedad, una historia que vale la pena contar.
+
+</div>
+
+Mucho antes del RSS, los pueblos de la costa de Brasil ya tenían una palabra para lo que hace todo lector de feeds: recibir la noticia y pasarla. En la década de 1640 aparece como *moramduba*, “información, noticia”, en las cartas escritas en tupí por el líder potiguara Diogo Camarão. Y la familia sigue viva: *marandu* en guaraní y *morandu* en ñe’engatú, que todavía se habla en el Río Negro, también significan noticia. Los cuentacuentos la adoptaron: el grupo brasileño Morandubetá viene de *moranduba* + *etá*, “muchas historias”.
+
+Ese es justamente el trabajo de la app. Llegan cientos de titulares, y Moranduba RSS te entrega las pocas historias que valen tu mañana. Un lector hecho en Brasil, con nombre en una de las primeras lenguas de Brasil.
+
+<br>
+<br>
+
 <div align="center">
 
 **Añade un feed. Lee lo que importa. Lo demás puede esperar.**
