@@ -1,0 +1,39 @@
+name: Migrate image name
+
+# Copia as versões já publicadas de ghcr.io/carisoftwarebr/openrss para o nome novo
+# (ghcr.io/carisoftwarebr/moranduba-rss) sem rebuild: o crane preserva os digests, então os
+# manifestos das lojas (Umbrel, CasaOS) que fixam "x.y.z@sha256:..." continuam válidos.
+# Roda uma vez quando este arquivo chega na main; pode ser removido depois.
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/migrate-image.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  FROM: ghcr.io/carisoftwarebr/openrss
+  TO: ghcr.io/carisoftwarebr/moranduba-rss
+
+jobs:
+  copy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: imjasonh/setup-crane@v0.7
+      - name: Copy version tags
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$TOKEN" | crane auth login ghcr.io -u "${{ github.actor }}" --password-stdin
+          tags=$(crane ls "$FROM" | grep -E '^[0-9]+\.[0-9]+(\.[0-9]+)?$' | sort -V)
+          test -n "$tags"
+          for tag in $tags; do
+            crane copy "$FROM:$tag" "$TO:$tag"
+            test "$(crane digest "$FROM:$tag")" = "$(crane digest "$TO:$tag")"
+            echo "$tag copiada"
+          done
