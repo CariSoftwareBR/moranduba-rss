@@ -16,7 +16,9 @@ permissions:
   contents: read
 
 env:
-  OLD_IMAGE: ghcr.io/carisoftwarebr/openrss:latest
+  # Última versão publicada antes da troca de nome. Não use "latest": desde a troca, o nome antigo
+  # também recebe as versões novas.
+  OLD_IMAGE: ghcr.io/carisoftwarebr/openrss:0.1.10
   # Pasta fora do padrão: só funciona se OPENRSS_DATA_DIR continuar valendo.
   LEGACY_DIR: /srv/legacy
 
@@ -45,7 +47,7 @@ jobs:
             sleep 2
           done
           docker rm -f app
-          docker run --rm -v legacy-data:/vol alpine sh -c 'apk add -q --no-cache sqlite && ls -la /vol && test -s /vol/openrss.db && sqlite3 /vol/openrss.db "select count(*) from _prisma_migrations"' | tee /tmp/before.txt
+          docker run --rm -v legacy-data:/vol alpine sh -c 'apk add -q --no-cache sqlite && ls -la /vol && test -s /vol/openrss.db && test ! -e /vol/moranduba.db && sqlite3 /vol/openrss.db "select count(*) from _prisma_migrations"'
 
       - name: Upgrade to this build with the same volume and variables
         run: |
