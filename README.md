@@ -88,6 +88,21 @@ Open **http://localhost:8285/setup**, paste the token, pick **SQLite** and creat
 <br>
 <br>
 
+<h3 align="center">Why “Moranduba”?</h3>
+
+<div align="center">
+
+**Moranduba** (mo‑ran‑DOO‑bah) is an Old Tupi word for **news**: something new, a story worth telling.
+
+</div>
+
+Long before RSS, the peoples of the Brazilian coast already had a word for what every feed reader is about: news that arrives and gets passed along. In the 1640s it shows up as *moramduba*, “information, news”, in letters written in Tupi by Diogo Camarão, a Potiguara leader. Its relatives are alive today: *marandu* in Guarani and *morandu* in Nheengatu, still spoken along the Rio Negro, both mean news. Storytellers took it up too: the Brazilian group Morandubetá is named for *moranduba* + *etá*, “many stories”.
+
+That is the whole job. Hundreds of headlines come in, and Moranduba RSS hands you the few stories worth your morning. A reader made in Brazil, named in one of Brazil’s first languages.
+
+<br>
+<br>
+
 <div align="center">
 
 **Add a feed. Read what matters. Let the rest wait.**
