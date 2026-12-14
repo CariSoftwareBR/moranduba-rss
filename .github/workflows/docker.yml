@@ -4,6 +4,17 @@ on:
   push:
     branches: [main]
     tags: ["v*"]
+  # Nos PRs só compila e testa as duas arquiteturas (sem publicar): uma atualização de dependência
+  # ou do Node que quebre o arm64 aparece antes do merge.
+  pull_request:
+    paths:
+      - Dockerfile
+      - .dockerignore
+      - package.json
+      - package-lock.json
+      - prisma/**
+      - scripts/**
+      - .github/workflows/docker.yml
   # Reconstrói semanalmente para a imagem publicada receber patches do Node/Debian mesmo sem commits.
   schedule:
     - cron: "0 6 * * 1"
@@ -14,59 +25,137 @@ permissions:
   packages: write
 
 # Vários pushes seguidos na main disputavam a tag "latest": o build que terminava por último vencia,
-# mesmo sendo de um commit mais antigo. Um build por ref; na main o novo cancela o anterior
+# mesmo sendo de um commit mais antigo. Um build por ref; na main e nos PRs o novo cancela o anterior
 # (tags de versão nunca são canceladas).
 concurrency:
   group: docker-${{ github.ref }}
-  cancel-in-progress: ${{ github.ref == 'refs/heads/main' }}
+  cancel-in-progress: ${{ github.ref == 'refs/heads/main' || github.event_name == 'pull_request' }}
+
+env:
+  # Em minúsculas: o registro recusa maiúsculas, e github.repository vem como CariSoftwareBR/...
+  IMAGE: ghcr.io/carisoftwarebr/moranduba-rss
+  # Nome de antes da troca de nome do projeto: instalações antigas seguem atualizando pelo Watchtower e
+  # pelo aviso de nova versão sem mudar nada.
+  LEGACY_IMAGE: ghcr.io/carisoftwarebr/openrss
 
 jobs:
-  # A imagem só é publicada se subir e responder no /api/health.
+  # Cada arquitetura compila e roda na própria máquina. arm64 (Raspberry Pi, Umbrel, CasaOS/ZimaBoard)
+  # era emulado com QEMU, e com o Node 26 o prisma generate falhava só na emulação.
   smoke:
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: linux/amd64
+            arch: amd64
+            runner: ubuntu-latest
+          - platform: linux/arm64
+            arch: arm64
+            runner: ubuntu-24.04-arm
+    name: smoke (${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v7
       - uses: docker/setup-buildx-action@v4
       - uses: docker/build-push-action@v7
         with:
           context: .
+          platforms: ${{ matrix.platform }}
           load: true
           tags: moranduba:smoke
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          cache-from: type=gha,scope=${{ matrix.arch }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.arch }}
+      # A imagem só é publicada se subir e responder no /api/health nas duas arquiteturas.
       - name: Start the container and wait for /api/health
         run: |
           docker run -d --name moranduba -p 8285:3000 -e DATABASE_URL=file:/data/moranduba.db moranduba:smoke
           for i in $(seq 1 60); do
             if curl -fsS http://localhost:8285/api/health | tee /tmp/health.json | grep -q '"status":"ok"'; then
-              cat /tmp/health.json; exit 0
+              cat /tmp/health.json; docker exec moranduba node -p 'process.version + " " + process.arch'; exit 0
             fi
             sleep 2
           done
           docker logs moranduba
           exit 1
 
-  publish:
+  build:
     needs: smoke
-    runs-on: ubuntu-latest
+    if: github.event_name != 'pull_request'
+    strategy:
+      matrix:
+        include:
+          - platform: linux/amd64
+            arch: amd64
+            runner: ubuntu-latest
+          - platform: linux/arm64
+            arch: arm64
+            runner: ubuntu-24.04-arm
+    name: build (${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v7
-      # arm64 (Raspberry Pi, Umbrel, CasaOS/ZimaBoard) é construído via emulação.
-      - uses: docker/setup-qemu-action@v4
       - uses: docker/setup-buildx-action@v4
       - uses: docker/login-action@v4
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      # Também publica no nome de antes da troca de nome do projeto (ghcr.io/carisoftwarebr/openrss):
-      # instalações antigas seguem atualizando pelo Watchtower e pelo aviso de nova versão sem mudar nada.
       - id: meta
         uses: docker/metadata-action@v6
         with:
           images: |
-            ghcr.io/${{ github.repository }}
-            ghcr.io/carisoftwarebr/openrss
+            ${{ env.IMAGE }}
+            ${{ env.LEGACY_IMAGE }}
+      # Sobe só por digest; as tags são criadas no job "publish", com as duas arquiteturas juntas.
+      - id: build
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          platforms: ${{ matrix.platform }}
+          pull: true
+          no-cache: ${{ github.event_name == 'schedule' }}
+          labels: ${{ steps.meta.outputs.labels }}
+          tags: |
+            ${{ env.IMAGE }}
+            ${{ env.LEGACY_IMAGE }}
+          outputs: type=image,push-by-digest=true,name-canonical=true,push=true
+          cache-from: type=gha,scope=${{ matrix.arch }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.arch }}
+          provenance: mode=max
+          sbom: true
+      - name: Export digest
+        run: |
+          mkdir -p "${{ runner.temp }}/digests"
+          digest="${{ steps.build.outputs.digest }}"
+          touch "${{ runner.temp }}/digests/${digest#sha256:}"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: digest-${{ matrix.arch }}
+          path: ${{ runner.temp }}/digests/*
+          if-no-files-found: error
+          retention-days: 1
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: ${{ runner.temp }}/digests
+          pattern: digest-*
+          merge-multiple: true
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - id: meta
+        uses: docker/metadata-action@v6
+        with:
+          images: |
+            ${{ env.IMAGE }}
+            ${{ env.LEGACY_IMAGE }}
           tags: |
             type=sha,format=long
             type=ref,event=tag
@@ -77,16 +166,20 @@ jobs:
             # A tag de versão também publica "latest", no mesmo push: quando o app vê "0.1.6" no
             # ghcr.io (src/lib/updates.ts), o Watchtower já encontra a versão nova em "latest".
             type=raw,value=latest,enable=${{ startsWith(github.ref, 'refs/tags/v') }}
-      - uses: docker/build-push-action@v7
-        with:
-          context: .
-          platforms: linux/amd64,linux/arm64
-          pull: true
-          no-cache: ${{ github.event_name == 'schedule' }}
-          push: true
-          tags: ${{ steps.meta.outputs.tags }}
-          labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
-          provenance: mode=max
-          sbom: true
+      # Junta amd64 e arm64 numa única tag multi-arquitetura, em cada um dos dois nomes.
+      - name: Create the multi-arch manifests
+        working-directory: ${{ runner.temp }}/digests
+        run: |
+          for image in "$IMAGE" "$LEGACY_IMAGE"; do
+            tags=$(jq -cr --arg image "$image" '.tags | map(select(startswith($image + ":")) | "-t " + .) | join(" ")' <<< "$DOCKER_METADATA_OUTPUT_JSON")
+            docker buildx imagetools create $tags $(printf "$image@sha256:%s " *)
+          done
+      - name: Check both architectures were published
+        run: |
+          for image in "$IMAGE" "$LEGACY_IMAGE"; do
+            ref="$image:sha-${{ github.sha }}"
+            docker buildx imagetools inspect "$ref"
+            platforms=$(docker buildx imagetools inspect "$ref" --format '{{json .Manifest}}' | jq -r '[.manifests[].platform | select(.os != "unknown") | .os + "/" + .architecture] | sort | join(",")')
+            echo "$ref → $platforms"
+            [ "$platforms" = "linux/amd64,linux/arm64" ]
+          done
