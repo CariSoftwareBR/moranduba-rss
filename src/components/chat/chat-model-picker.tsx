@@ -1,5 +1,6 @@
 "use client";
 
+import "@/lib/legacy-storage";
 import { Popover } from "radix-ui";
 import { Brain, ChevronDown } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from "react";

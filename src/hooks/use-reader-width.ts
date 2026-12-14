@@ -1,5 +1,6 @@
 "use client";
 
+import "@/lib/legacy-storage";
 import { useCallback, useSyncExternalStore } from "react";
 
 export type ReaderWidth = "narrow" | "medium" | "wide";

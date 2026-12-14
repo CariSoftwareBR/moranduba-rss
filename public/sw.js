@@ -24,7 +24,12 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches
       .keys()
-      .then((keys) => Promise.all(keys.filter((k) => k.startsWith("moranduba-shell-") && k !== SHELL).map((k) => caches.delete(k))))
+      // "openrss-*": caches de antes da troca de nome do projeto.
+      .then((keys) =>
+        Promise.all(
+          keys.filter((k) => (k.startsWith("moranduba-shell-") && k !== SHELL) || k.startsWith("openrss-")).map((k) => caches.delete(k)),
+        ),
+      )
       .then(() => self.clients.claim()),
   );
 });

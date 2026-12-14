@@ -1,5 +1,6 @@
 "use client";
 
+import "@/lib/legacy-storage";
 import { useCallback, useState, useSyncExternalStore } from "react";
 
 const EVENT = "moranduba:resize";

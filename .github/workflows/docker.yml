@@ -59,10 +59,14 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
+      # Também publica no nome de antes da troca de nome do projeto (ghcr.io/carisoftwarebr/openrss):
+      # instalações antigas seguem atualizando pelo Watchtower e pelo aviso de nova versão sem mudar nada.
       - id: meta
         uses: docker/metadata-action@v6
         with:
-          images: ghcr.io/${{ github.repository }}
+          images: |
+            ghcr.io/${{ github.repository }}
+            ghcr.io/carisoftwarebr/openrss
           tags: |
             type=sha,format=long
             type=ref,event=tag

@@ -36,7 +36,10 @@ export async function backupSqlite(now = new Date()) {
   await rm(file, { force: true });
   // Caminho gerado aqui (data + pasta configurada pelo admin); aspas simples escapadas por segurança.
   await db.$executeRawUnsafe(`VACUUM INTO '${file.replace(/'/g, "''")}'`);
-  const backups = (await readdir(dir)).filter((f) => /^moranduba-\d{4}-\d{2}-\d{2}\.db$/.test(f)).sort();
+  // Conta também as cópias de antes da troca de nome (openrss-<data>.db), ordenando pela data.
+  const backups = (await readdir(dir))
+    .filter((f) => /^(moranduba|openrss)-\d{4}-\d{2}-\d{2}\.db$/.test(f))
+    .sort((a, b) => a.slice(-13).localeCompare(b.slice(-13)));
   for (const old of backups.slice(0, Math.max(0, backups.length - BACKUPS_KEPT))) await rm(path.join(dir, old), { force: true });
   return file;
 }

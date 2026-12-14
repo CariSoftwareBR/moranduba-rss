@@ -181,6 +181,14 @@ The **Update now** button asks Watchtower to update right away (`MORANDUBA_UPDAT
 `docker-compose.yml`). Without a webhook, the notice shows the command to run. On Umbrel, CasaOS and Unraid,
 update from the app store.
 
+### Coming from openRSS
+
+Moranduba RSS was called openRSS before. Installs from that time keep updating with nothing to change:
+each version is also published as `ghcr.io/carisoftwarebr/openrss`, the `OPENRSS_*` variables still work
+(a `MORANDUBA_*` with the same name wins), and the SQLite database stays in `openrss.db` while it is the
+only one in the data folder. To move to the new names, switch the image to `ghcr.io/carisoftwarebr/moranduba-rss`
+and rename the variables. Keep the volume and the `DATABASE_URL` you already have.
+
 ### Dokploy, Portainer, Coolify
 
 Create a **Docker Compose** service, paste `docker-compose.yml` as is and set the environment variables

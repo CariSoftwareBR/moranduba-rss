@@ -41,6 +41,28 @@ export class SetupRequiredError extends Error {
 
 const processEnv = () => process.env as RuntimeEnvironment;
 
+// ── Instalações com o nome antigo do projeto ─────────
+
+const ENV_PREFIX = "MORANDUBA_";
+const LEGACY_ENV_PREFIX = "OPENRSS_";
+const SQLITE_FILE = "moranduba.db";
+const LEGACY_SQLITE_FILE = "openrss.db";
+
+/**
+ * Instalações anteriores à troca de nome configuram o app com OPENRSS_*: cada uma vale como a
+ * MORANDUBA_* equivalente quando esta não estiver definida. Roda ao carregar o módulo, antes de
+ * qualquer leitura do ambiente.
+ */
+export function applyLegacyEnv(env: Record<string, string | undefined> = process.env) {
+  for (const [key, value] of Object.entries(env)) {
+    if (!key.startsWith(LEGACY_ENV_PREFIX) || value === undefined) continue;
+    const current = ENV_PREFIX + key.slice(LEGACY_ENV_PREFIX.length);
+    if (env[current] === undefined) env[current] = value;
+  }
+}
+
+applyLegacyEnv();
+
 export function readDataDir(env: RuntimeEnvironment = processEnv()) {
   return env.MORANDUBA_DATA_DIR?.trim() || "./data";
 }
@@ -49,9 +71,13 @@ export function configFilePath(dataDir: string) {
   return join(dataDir, "config.json");
 }
 
-/** URL do SQLite derivada da pasta de dados (não é gravada no config.json). */
+/**
+ * URL do SQLite derivada da pasta de dados (não é gravada no config.json). Mantém o arquivo das
+ * instalações anteriores à troca de nome enquanto ele for o único na pasta.
+ */
 export function sqliteUrl(dataDir: string) {
-  return `file:${dataDir.replace(/\\/g, "/").replace(/\/$/, "")}/moranduba.db`;
+  const legacy = !existsSync(join(dataDir, SQLITE_FILE)) && existsSync(join(dataDir, LEGACY_SQLITE_FILE));
+  return `file:${dataDir.replace(/\\/g, "/").replace(/\/$/, "")}/${legacy ? LEGACY_SQLITE_FILE : SQLITE_FILE}`;
 }
 
 // ── config.json ──────────────────────────────────────

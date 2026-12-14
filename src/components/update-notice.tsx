@@ -1,5 +1,6 @@
 "use client";
 
+import "@/lib/legacy-storage";
 import { ArrowUpCircle, ExternalLink, Loader2, X } from "lucide-react";
 import { Dialog } from "radix-ui";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";

@@ -1,9 +1,10 @@
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   SetupRequiredError,
+  applyLegacyEnv,
   isSetupRequired,
   isValidSetupToken,
   loadStoredConfig,
@@ -134,5 +135,27 @@ describe("setup token", () => {
     expect(isValidSetupToken("0000-0000-0000-0000", env)).toBe(false);
     expect(isValidSetupToken(undefined, env)).toBe(false);
     expect(setupToken({ ...env, APP_SECRET: "another-random-secret-value" })).not.toBe(token);
+  });
+});
+
+describe("installs from before the rename", () => {
+  it("accepts the old variable prefix without overriding the new one", () => {
+    const env: Record<string, string | undefined> = {
+      OPENRSS_DATA_DIR: "/old",
+      OPENRSS_UPDATE_CHECK: "false",
+      MORANDUBA_UPDATE_CHECK: "true",
+    };
+    applyLegacyEnv(env);
+    expect(env.MORANDUBA_DATA_DIR).toBe("/old");
+    expect(env.MORANDUBA_UPDATE_CHECK).toBe("true");
+  });
+
+  it("keeps using the old SQLite file while it is the only one", () => {
+    const dir = dataDir.replace(/\\/g, "/");
+    expect(sqliteUrl(dataDir)).toBe(`file:${dir}/moranduba.db`);
+    writeFileSync(join(dataDir, "openrss.db"), "");
+    expect(sqliteUrl(dataDir)).toBe(`file:${dir}/openrss.db`);
+    writeFileSync(join(dataDir, "moranduba.db"), "");
+    expect(sqliteUrl(dataDir)).toBe(`file:${dir}/moranduba.db`);
   });
 });

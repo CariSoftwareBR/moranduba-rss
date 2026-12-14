@@ -676,11 +676,15 @@ describe("maintenance", () => {
     expect(await backupSqlite()).toBeNull();
 
     process.env.MORANDUBA_SQLITE_BACKUP = "true";
+    // Cópias de antes da troca de nome entram no rodízio pela data, não pelo nome do arquivo.
+    const { mkdirSync, writeFileSync } = await import("node:fs");
+    mkdirSync(join(dataDir, "backups"), { recursive: true });
+    for (const day of ["2026-09-24", "2026-10-12"]) writeFileSync(join(dataDir, "backups", `openrss-${day}.db`), "");
     for (const day of ["2026-10-01", "2026-10-08", "2026-10-15", "2026-10-22"]) {
       const file = await backupSqlite(new Date(`${day}T04:15:00Z`));
       expect(file && existsSync(file)).toBe(true);
     }
-    expect(readdirSync(join(dataDir, "backups")).sort()).toEqual(["moranduba-2026-10-08.db", "moranduba-2026-10-15.db", "moranduba-2026-10-22.db"]);
+    expect(readdirSync(join(dataDir, "backups")).sort()).toEqual(["moranduba-2026-10-15.db", "moranduba-2026-10-22.db", "openrss-2026-10-12.db"]);
     await expect(maintainSqlite()).resolves.toBeUndefined();
     delete process.env.MORANDUBA_SQLITE_BACKUP;
     delete process.env.MORANDUBA_DATA_DIR;
