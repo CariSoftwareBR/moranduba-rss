@@ -1,0 +1,60 @@
+name: Legacy upgrade
+
+# Uma instalação de antes da troca de nome (imagem openrss, variáveis OPENRSS_*, SQLite escolhido no
+# assistente e portanto em openrss.db) atualiza para este build com o mesmo volume e segue no mesmo
+# banco: nada de banco novo e vazio.
+on:
+  pull_request:
+    paths:
+      - Dockerfile
+      - scripts/**
+      - src/lib/env.ts
+      - .github/workflows/legacy-upgrade.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  OLD_IMAGE: ghcr.io/carisoftwarebr/openrss:latest
+  # Pasta fora do padrão: só funciona se OPENRSS_DATA_DIR continuar valendo.
+  LEGACY_DIR: /srv/legacy
+
+jobs:
+  upgrade:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          load: true
+          tags: moranduba:upgrade
+          cache-from: type=gha
+
+      - name: Run the last openRSS image with the wizard's SQLite choice
+        run: |
+          docker volume create legacy-data
+          docker run --rm -v legacy-data:/vol alpine sh -c 'echo "{\"version\":1,\"database\":{\"provider\":\"sqlite\"}}" > /vol/config.json'
+          docker run -d --name app -p 8285:3000 -v "legacy-data:$LEGACY_DIR" -e "OPENRSS_DATA_DIR=$LEGACY_DIR" "$OLD_IMAGE"
+          for i in $(seq 1 60); do
+            curl -fsS http://localhost:8285/api/health | grep -q '"status":"ok"' && break
+            [ "$i" = 60 ] && { docker logs app; exit 1; }
+            sleep 2
+          done
+          docker rm -f app
+          docker run --rm -v legacy-data:/vol alpine sh -c 'apk add -q --no-cache sqlite && ls -la /vol && test -s /vol/openrss.db && sqlite3 /vol/openrss.db "select count(*) from _prisma_migrations"' | tee /tmp/before.txt
+
+      - name: Upgrade to this build with the same volume and variables
+        run: |
+          docker run -d --name app -p 8285:3000 -v "legacy-data:$LEGACY_DIR" -e "OPENRSS_DATA_DIR=$LEGACY_DIR" moranduba:upgrade
+          for i in $(seq 1 60); do
+            curl -fsS http://localhost:8285/api/health | tee /tmp/health.json | grep -q '"status":"ok"' && break
+            [ "$i" = 60 ] && { docker logs app; exit 1; }
+            sleep 2
+          done
+          cat /tmp/health.json
+          docker logs app
+          docker run --rm -v legacy-data:/vol alpine sh -c 'apk add -q --no-cache sqlite && ls -la /vol && test ! -e /vol/moranduba.db && sqlite3 /vol/openrss.db "select count(*) from _prisma_migrations"'
