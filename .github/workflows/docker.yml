@@ -32,7 +32,8 @@ concurrency:
   cancel-in-progress: ${{ github.ref == 'refs/heads/main' || github.event_name == 'pull_request' }}
 
 env:
-  IMAGE: ghcr.io/${{ github.repository }}
+  # Em minúsculas: o registro recusa maiúsculas, e github.repository vem como CariSoftwareBR/...
+  IMAGE: ghcr.io/carisoftwarebr/moranduba-rss
   # Nome de antes da troca de nome do projeto: instalações antigas seguem atualizando pelo Watchtower e
   # pelo aviso de nova versão sem mudar nada.
   LEGACY_IMAGE: ghcr.io/carisoftwarebr/openrss
