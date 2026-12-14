@@ -1,8 +1,8 @@
 # syntax=docker/dockerfile:1
 
-# Tag flutuante: cada build usa o patch mais recente do Node 26 (correções de segurança incluídas).
-# Para fixar uma versão: --build-arg NODE_IMAGE=node:26.x.y-bookworm-slim
-ARG NODE_IMAGE=node:26-bookworm-slim
+# Tag flutuante: cada build usa o patch mais recente do Node 22 (correções de segurança incluídas).
+# Para fixar uma versão: --build-arg NODE_IMAGE=node:22.x.y-bookworm-slim
+ARG NODE_IMAGE=node:22-bookworm-slim
 FROM ${NODE_IMAGE} AS base
 WORKDIR /app
 ENV NEXT_TELEMETRY_DISABLED=1
