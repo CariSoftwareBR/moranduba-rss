@@ -62,7 +62,7 @@ const escapeHtml = (value: string) =>
 export function emailLayout({ title, bodyHtml, footer }: { title: string; bodyHtml: string; footer?: string }) {
   return `<!doctype html><html><body style="margin:0;background:#f7fafe;font-family:system-ui,-apple-system,'Segoe UI',sans-serif;color:#0f172a">
 <div style="max-width:600px;margin:0 auto;padding:32px 20px">
-<p style="margin:0 0 16px;font-weight:600;color:#1b3f63">openRSS</p>
+<p style="margin:0 0 16px;font-weight:600;color:#1b3f63">Moranduba RSS</p>
 <div style="background:#ffffff;border:1px solid #dbe3ee;border-radius:14px;padding:24px;line-height:1.55;font-size:15px">
 <h1 style="margin:0 0 16px;font-size:20px">${escapeHtml(title)}</h1>
 ${bodyHtml}

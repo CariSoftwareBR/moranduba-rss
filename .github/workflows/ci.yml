@@ -45,19 +45,19 @@ jobs:
       postgres:
         image: postgres:17-alpine
         env:
-          POSTGRES_USER: openrss
-          POSTGRES_PASSWORD: openrss
-          POSTGRES_DB: openrss
+          POSTGRES_USER: moranduba
+          POSTGRES_PASSWORD: moranduba
+          POSTGRES_DB: moranduba
         ports:
           - 5432:5432
         options: >-
-          --health-cmd "pg_isready -U openrss"
+          --health-cmd "pg_isready -U moranduba"
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
     env:
       DATABASE_PROVIDER: postgresql
-      DATABASE_URL: postgresql://openrss:openrss@localhost:5432/openrss
+      DATABASE_URL: postgresql://moranduba:moranduba@localhost:5432/moranduba
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7

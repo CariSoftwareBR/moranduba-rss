@@ -4,10 +4,16 @@
 # Com --user/user: (ex.: Umbrel), só executa.
 set -eu
 
+# Instalações anteriores à troca de nome definem a pasta de dados em OPENRSS_DATA_DIR: ela vale
+# enquanto MORANDUBA_DATA_DIR estiver no padrão da imagem.
+if [ -n "${OPENRSS_DATA_DIR:-}" ] && [ "${MORANDUBA_DATA_DIR:-/data}" = "/data" ]; then
+  export MORANDUBA_DATA_DIR="$OPENRSS_DATA_DIR"
+fi
+
 if [ "$(id -u)" = "0" ]; then
   PUID="${PUID:-1000}"
   PGID="${PGID:-1000}"
-  DATA_DIR="${OPENRSS_DATA_DIR:-/data}"
+  DATA_DIR="${MORANDUBA_DATA_DIR:-/data}"
 
   mkdir -p "$DATA_DIR" /app/.next/cache
   # Só percorre as pastas quando o dono mudou (primeiro boot ou PUID/PGID novos).

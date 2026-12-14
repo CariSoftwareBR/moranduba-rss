@@ -1,11 +1,11 @@
-// Service worker do openRSS: app instalável e leitura offline dos artigos salvos e recentes.
+// Service worker do Moranduba RSS: app instalável e leitura offline dos artigos salvos e recentes.
 // Páginas autenticadas só entram no cache deste navegador e são apagadas no logout.
 
 const VERSION = "v1";
-const SHELL = `openrss-shell-${VERSION}`;
-const STATIC = "openrss-static";
-const PAGES = "openrss-pages";
-const ARTICLES = "openrss-articles";
+const SHELL = `moranduba-shell-${VERSION}`;
+const STATIC = "moranduba-static";
+const PAGES = "moranduba-pages";
+const ARTICLES = "moranduba-articles";
 const INDEX_URL = "/__offline/index.json";
 const OFFLINE_URL = "/offline.html";
 const MAX_PAGES = 40;
@@ -24,7 +24,12 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches
       .keys()
-      .then((keys) => Promise.all(keys.filter((k) => k.startsWith("openrss-shell-") && k !== SHELL).map((k) => caches.delete(k))))
+      // "openrss-*": caches de antes da troca de nome do projeto.
+      .then((keys) =>
+        Promise.all(
+          keys.filter((k) => (k.startsWith("moranduba-shell-") && k !== SHELL) || k.startsWith("openrss-")).map((k) => caches.delete(k)),
+        ),
+      )
       .then(() => self.clients.claim()),
   );
 });
@@ -95,7 +100,7 @@ async function syncOffline() {
       let response = await cache.match(url);
       if (!response) {
         // O cabeçalho impede que baixar para ler depois marque o artigo como lido.
-        const fresh = await fetch(url, { headers: { "x-openrss-offline-sync": "1" } });
+        const fresh = await fetch(url, { headers: { "x-moranduba-offline-sync": "1" } });
         if (!isCacheable(fresh)) continue;
         await cache.put(url, fresh.clone());
         response = fresh;

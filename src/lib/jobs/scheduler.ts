@@ -10,10 +10,10 @@ import { runScheduledDigests } from "@/lib/ai/digest";
 import { acquireLock, withLock } from "./lock";
 import { backupSqlite, maintainSqlite, pruneAudioCache } from "./maintenance";
 
-const globalForJobs = globalThis as unknown as { openrssJobs?: Cron[] };
+const globalForJobs = globalThis as unknown as { morandubaJobs?: Cron[] };
 
 export async function startScheduler() {
-  if (globalForJobs.openrssJobs) return;
+  if (globalForJobs.morandubaJobs) return;
   await tuneDatabase().catch((err) => console.error("[jobs] tuneDatabase", err));
   // Agrupa os artigos recentes que chegaram antes do agrupamento existir (ou de uma falha).
   // No máximo uma vez por dia: o lock não é liberado e vence em 24 h, então reinícios seguidos
@@ -33,7 +33,7 @@ export async function startScheduler() {
 
   const log = (name: string) => (err: unknown) => console.error(`[jobs:${name}]`, err);
 
-  globalForJobs.openrssJobs = [
+  globalForJobs.morandubaJobs = [
     new Cron("* * * * *", { protect: true }, async () => {
       // Refresh solta o lock antes da IA: classificação e embeddings não seguram a atualização dos feeds.
       const created = await withLock("refresh", 10 * 60_000, () => refreshDueFeeds()).catch(log("refresh"));
@@ -61,7 +61,7 @@ export async function startScheduler() {
         await maintainSqlite();
       }).catch(log("retention"));
     }),
-    // Domingo de madrugada: cópia do SQLite (só com OPENRSS_SQLITE_BACKUP=true).
+    // Domingo de madrugada: cópia do SQLite (só com MORANDUBA_SQLITE_BACKUP=true).
     new Cron("15 4 * * 0", { protect: true }, async () => {
       await withLock("backup", 60 * 60_000, async () => {
         const file = await backupSqlite();

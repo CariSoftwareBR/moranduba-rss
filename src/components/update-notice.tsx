@@ -1,5 +1,6 @@
 "use client";
 
+import "@/lib/legacy-storage";
 import { ArrowUpCircle, ExternalLink, Loader2, X } from "lucide-react";
 import { Dialog } from "radix-ui";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
@@ -10,8 +11,8 @@ import type { UpdateInfo } from "@/lib/updates";
 import { Markdown } from "@/components/markdown";
 import { Button } from "@/components/ui/button";
 
-const DISMISSED_KEY = "openrss:dismissed-update";
-/** Quanto esperar o openRSS voltar com a versão nova antes de desistir de recarregar sozinho. */
+const DISMISSED_KEY = "moranduba:dismissed-update";
+/** Quanto esperar o Moranduba RSS voltar com a versão nova antes de desistir de recarregar sozinho. */
 const RESTART_TIMEOUT_MS = 10 * 60_000;
 
 const subscribe = (onChange: () => void) => {

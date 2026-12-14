@@ -1,6 +1,6 @@
 ---
 name: Light
-description: Tema claro do openRSS — leitura calma, densidade moderada e um único acento azul-marinho para ação.
+description: Tema claro do Moranduba RSS — leitura calma, densidade moderada e um único acento azul-marinho para ação.
 platform: web
 colors:
   background: "oklch(0.985 0.006 250)"

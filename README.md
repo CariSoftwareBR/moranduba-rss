@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/readme/hero-en.svg" alt="openRSS — your feeds, your AI, your server. A quiet, self-hosted RSS reader with AI that works for you." width="100%">
+<img src="docs/readme/hero-en.svg" alt="Moranduba RSS — your feeds, your AI, your server. A quiet, self-hosted RSS reader with AI that works for you." width="100%">
 
 <br>
 
@@ -8,21 +8,21 @@
 
 <br>
 
-<a href="https://github.com/CariSoftwareBR/openRSS/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/CariSoftwareBR/openRSS/ci.yml?branch=main&style=flat-square&label=CI&labelColor=111111&color=ff7a17" alt="CI"></a>
+<a href="https://github.com/CariSoftwareBR/moranduba-rss/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/CariSoftwareBR/moranduba-rss/ci.yml?branch=main&style=flat-square&label=CI&labelColor=111111&color=ff7a17" alt="CI"></a>
 <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache%202.0-ff7a17?style=flat-square&labelColor=111111" alt="Apache 2.0 license"></a>
-<a href="https://github.com/CariSoftwareBR/openRSS/pkgs/container/openrss"><img src="https://img.shields.io/badge/ghcr.io-openrss-ff7a17?style=flat-square&logo=docker&logoColor=white&labelColor=111111" alt="Image on GHCR"></a>
+<a href="https://github.com/CariSoftwareBR/moranduba-rss/pkgs/container/moranduba-rss"><img src="https://img.shields.io/badge/ghcr.io-moranduba--rss-ff7a17?style=flat-square&logo=docker&logoColor=white&labelColor=111111" alt="Image on GHCR"></a>
 <a href="https://buymeacoffee.com/pcarinhena"><img src="https://img.shields.io/badge/buy%20me%20a%20coffee-ffdd00?style=flat-square&logo=buymeacoffee&logoColor=black" alt="Buy Me a Coffee"></a>
 
 </div>
 
 <br>
 
-<img src="docs/readme/showcase-en.webp" alt="The openRSS reader in dark and light themes, with an AI summary above a Quanta Magazine article" width="100%">
+<img src="docs/readme/showcase-en.webp" alt="The Moranduba RSS reader in dark and light themes, with an AI summary above a Quanta Magazine article" width="100%">
 
 <br>
 <br>
 
-<img src="docs/readme/signal-en.svg" alt="From noise to signal: hundreds of unread headlines go in; openRSS groups duplicates, scores each article from 0 to 100 and summarizes, leaving a short Today list and a daily digest" width="100%">
+<img src="docs/readme/signal-en.svg" alt="From noise to signal: hundreds of unread headlines go in; Moranduba RSS groups duplicates, scores each article from 0 to 100 and summarizes, leaving a short Today list and a daily digest" width="100%">
 
 <br>
 <br>
@@ -61,7 +61,7 @@
 <img src="docs/readme/install-en.svg" alt="Paste one sentence into Claude Code, Codex, Cursor or any AI agent: Docker checked, repository cloned, container up, health check OK, ready at localhost:8285" width="100%">
 
 ```text
-Install openRSS: https://github.com/CariSoftwareBR/openRSS
+Install Moranduba RSS: https://github.com/CariSoftwareBR/moranduba-rss
 ```
 
 <sub>**AI agents:** follow [INSTALL.md](INSTALL.md#install) exactly, top to bottom. Use Docker with SQLite unless the user asks for PostgreSQL, and hand the browser to the user only to create the admin account.</sub>
@@ -72,9 +72,9 @@ Install openRSS: https://github.com/CariSoftwareBR/openRSS
 <br>
 
 ```bash
-git clone https://github.com/CariSoftwareBR/openRSS.git && cd openRSS
+git clone https://github.com/CariSoftwareBR/moranduba-rss.git && cd moranduba-rss
 docker compose up -d --build
-docker compose logs openrss | grep -i token   # setup token for the first visit
+docker compose logs moranduba | grep -i token   # setup token for the first visit
 ```
 
 Open **http://localhost:8285/setup**, paste the token, pick **SQLite** and create your admin account. PostgreSQL, the prebuilt GHCR image, configuration and troubleshooting are in the [install guide](INSTALL.md).

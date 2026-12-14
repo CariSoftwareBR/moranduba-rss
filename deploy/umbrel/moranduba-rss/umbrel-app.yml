@@ -1,13 +1,13 @@
 manifestVersion: 1
-id: openrss
+id: moranduba-rss
 storage:
   dataRoot: data
 category: social
-name: openRSS
+name: Moranduba RSS
 version: "0.1.7"
 tagline: A quiet RSS reader with AI that works for you
 description: >-
-  openRSS is a self-hosted RSS reader that turns hundreds of unread headlines into a short list worth your time.
+  Moranduba RSS is a self-hosted RSS reader that turns hundreds of unread headlines into a short list worth your time.
   It groups duplicate stories from different sources, scores each article from 0 to 100 based on your interests,
   and summarizes, translates or reads articles aloud on demand.
 
@@ -35,14 +35,14 @@ description: >-
   - Google Reader and Fever APIs for NetNewsWire, Reeder, ReadYou, FluentReader, Unread and more
 
 
-  After installing, open openRSS and create your account. The first account becomes the administrator.
+  After installing, open Moranduba RSS and create your account. The first account becomes the administrator.
 releaseNotes: >-
-  The new version notice now only appears once the update can actually be installed. openRSS waits until the new version's image is published, checking again every 15 minutes while it is being built.
+  The new version notice now only appears once the update can actually be installed. Moranduba RSS waits until the new version's image is published, checking again every 15 minutes while it is being built.
 developer: CariSoftware
-website: https://github.com/CariSoftwareBR/openRSS
+website: https://github.com/CariSoftwareBR/moranduba-rss
 dependencies: []
-repo: https://github.com/CariSoftwareBR/openRSS
-support: https://github.com/CariSoftwareBR/openRSS/issues
+repo: https://github.com/CariSoftwareBR/moranduba-rss
+support: https://github.com/CariSoftwareBR/moranduba-rss/issues
 port: 8285
 gallery: []
 path: ""

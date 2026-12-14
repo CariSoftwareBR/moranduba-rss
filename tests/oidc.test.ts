@@ -9,9 +9,9 @@ describe("OIDC config", () => {
   });
 
   it("derives discovery from the issuer and applies defaults", () => {
-    expect(readOidcConfig({ OIDC_ISSUER: "https://id.example/realms/home/", OIDC_CLIENT_ID: "openrss" })).toEqual({
+    expect(readOidcConfig({ OIDC_ISSUER: "https://id.example/realms/home/", OIDC_CLIENT_ID: "moranduba" })).toEqual({
       discoveryUrl: "https://id.example/realms/home/.well-known/openid-configuration",
-      clientId: "openrss",
+      clientId: "moranduba",
       clientSecret: undefined,
       name: "SSO",
       scopes: ["openid", "email", "profile"],
@@ -22,7 +22,7 @@ describe("OIDC config", () => {
 
   it("reads explicit options and never exposes the secret publicly", () => {
     const env = {
-      OIDC_DISCOVERY_URL: "https://auth.example/application/o/openrss/.well-known/openid-configuration",
+      OIDC_DISCOVERY_URL: "https://auth.example/application/o/moranduba/.well-known/openid-configuration",
       OIDC_CLIENT_ID: "id",
       OIDC_CLIENT_SECRET: "s3cret",
       OIDC_PROVIDER_NAME: "Authentik",

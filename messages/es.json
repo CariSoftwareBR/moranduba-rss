@@ -1,6 +1,6 @@
 {
   "metadata": {
-    "appName": "openRSS",
+    "appName": "Moranduba RSS",
     "description": "Lector RSS autoalojado con IA.",
     "login": "Iniciar sesión",
     "register": "Crear cuenta",
@@ -96,7 +96,7 @@
   "setup": {
     "title": "Configuración inicial",
     "steps": {
-      "choose": "Elige dónde guardará openRSS tus datos. Esto se hace una sola vez.",
+      "choose": "Elige dónde guardará Moranduba RSS tus datos. Esto se hace una sola vez.",
       "postgres": "Introduce los datos de acceso a tu servidor PostgreSQL.",
       "confirm-create": "La base de datos aún no existe en el servidor.",
       "installing": "Preparando la base de datos…"
@@ -111,12 +111,12 @@
     "port": "Puerto",
     "user": "Usuario",
     "password": "Contraseña",
-    "databaseHint": "Si no existe, openRSS puede crearla por ti.",
+    "databaseHint": "Si no existe, Moranduba RSS puede crearla por ti.",
     "useSsl": "Usar SSL",
     "back": "Volver",
     "connecting": "Conectando…",
     "connect": "Conectar",
-    "confirmCreate": "La conexión funcionó, pero la base de datos <strong>{database}</strong> no existe en <strong>{host}</strong>. ¿Quieres que openRSS la cree ahora?",
+    "confirmCreate": "La conexión funcionó, pero la base de datos <strong>{database}</strong> no existe en <strong>{host}</strong>. ¿Quieres que Moranduba RSS la cree ahora?",
     "createDbPermission": "El usuario <strong>{user}</strong> necesita el permiso <code>CREATEDB</code>.",
     "createAndContinue": "Crear y continuar",
     "installingSqlite": "Creando la base de datos y aplicando migraciones…",
@@ -138,7 +138,7 @@
       "invalidToken": "Token de instalación inválido. Cópialo del log del servidor."
     },
     "token": "Token de instalación",
-    "tokenHint": "Se muestra en el log del servidor al iniciar (docker compose logs openrss)."
+    "tokenHint": "Se muestra en el log del servidor al iniciar (docker compose logs moranduba)."
   },
   "shell": {
     "resizeSidebar": "Redimensionar barra lateral",
@@ -892,7 +892,7 @@
     "cancel": "Cancelar",
     "save": "Guardar",
     "saved": "Regla guardada",
-    "testRuleName": "Prueba de openRSS",
+    "testRuleName": "Prueba de Moranduba RSS",
     "testArticleTitle": "Si recibiste esto, las notificaciones funcionan.",
     "errors": {
       "invalidData": "Datos inválidos.",
@@ -915,7 +915,7 @@
   "apps": {
     "sectionsLabel": "Secciones de apps",
     "title": "Apps de lectura",
-    "description": "Usa openRSS en apps nativas (NetNewsWire, Reeder, ReadYou, FluentReader, Unread…) mediante las APIs Google Reader o Fever. Crea una contraseña de aplicación para cada app: la contraseña de tu cuenta nunca se usa.",
+    "description": "Usa Moranduba RSS en apps nativas (NetNewsWire, Reeder, ReadYou, FluentReader, Unread…) mediante las APIs Google Reader o Fever. Crea una contraseña de aplicación para cada app: la contraseña de tu cuenta nunca se usa.",
     "greaderUrl": "URL de la API Google Reader",
     "feverUrl": "URL de la API Fever",
     "username": "Usuario (correo)",
@@ -939,12 +939,12 @@
       "tooMany": "Límite de {max} contraseñas de aplicación. Revoca alguna antes."
     },
     "bookmarklet": "Guardar desde el navegador",
-    "bookmarkletHint": "Arrastra el botón de abajo a la barra de marcadores. En cualquier página, haz clic para guardarla en openRSS. En el móvil, con la app instalada, usa el menú Compartir → openRSS.",
-    "bookmarkletButton": "Guardar en openRSS"
+    "bookmarkletHint": "Arrastra el botón de abajo a la barra de marcadores. En cualquier página, haz clic para guardarla en Moranduba RSS. En el móvil, con la app instalada, usa el menú Compartir → Moranduba RSS.",
+    "bookmarkletButton": "Guardar en Moranduba RSS"
   },
   "links": {
     "title": "Guardar enlace",
-    "description": "Pega la dirección de cualquier página: openRSS extrae el texto y lo guarda en Guardados para leer después.",
+    "description": "Pega la dirección de cualquier página: Moranduba RSS extrae el texto y lo guarda en Guardados para leer después.",
     "urlLabel": "Dirección de la página",
     "save": "Guardar",
     "reading": "Leyendo la página…",
@@ -1029,25 +1029,25 @@
   },
   "mail": {
     "reset": {
-      "subject": "Restablece tu contraseña de openRSS",
+      "subject": "Restablece tu contraseña de Moranduba RSS",
       "intro": "¡Hola, {name}! Recibimos una solicitud para restablecer tu contraseña. El enlace vale por 1 hora.",
       "button": "Crear nueva contraseña",
       "ignore": "Si no fuiste tú, ignora este correo: tu contraseña sigue igual."
     },
     "digest": {
-      "subject": "Tu digest de openRSS · {day}",
-      "open": "Abrir en openRSS",
+      "subject": "Tu digest de Moranduba RSS · {day}",
+      "open": "Abrir en Moranduba RSS",
       "footer": "Recibes este correo porque activaste el digest por correo en Ajustes → IA."
     },
     "test": {
-      "subject": "Prueba de correo de openRSS",
-      "body": "Si recibiste este mensaje, el envío de correos de openRSS funciona."
+      "subject": "Prueba de correo de Moranduba RSS",
+      "body": "Si recibiste este mensaje, el envío de correos de Moranduba RSS funciona."
     }
   },
   "updates": {
     "available": "Versión {version} disponible",
     "dismiss": "Descartar hasta la próxima versión",
-    "title": "openRSS {version} disponible",
+    "title": "Moranduba RSS {version} disponible",
     "subtitle": "Estás en la versión {current}.",
     "subtitleDated": "Publicada el {date}. Estás en la versión {current}.",
     "close": "Cerrar",
@@ -1055,10 +1055,10 @@
     "noNotes": "Esta versión no tiene notas.",
     "viewRelease": "Ver en GitHub",
     "updateNow": "Actualizar ahora",
-    "updating": "Actualizando… openRSS se reiniciará y esta página se recargará sola.",
+    "updating": "Actualizando… Moranduba RSS se reiniciará y esta página se recargará sola.",
     "restartSlow": "La actualización está tardando. Revisa el contenedor y recarga la página cuando vuelva.",
     "howDocker": "Para actualizar, ejecuta esto en el servidor, en la carpeta del docker-compose.yml:",
-    "howOneClick": "Para actualizar con un clic desde aquí, configura OPENRSS_UPDATE_WEBHOOK_URL (por ejemplo, con Watchtower). Consulta INSTALL.md.",
+    "howOneClick": "Para actualizar con un clic desde aquí, configura MORANDUBA_UPDATE_WEBHOOK_URL (por ejemplo, con Watchtower). Consulta INSTALL.md.",
     "howSource": "Para actualizar una instalación desde el código, ejecuta esto y reinicia la app:",
     "howStore": "Actualízalo desde la tienda de apps de {store}.",
     "stores": {
@@ -1067,12 +1067,12 @@
       "unraid": "Unraid (Community Applications)"
     },
     "checkFailed": "No se pudo comprobar si hay actualizaciones.",
-    "triggerFailed": "El webhook de actualización falló. Revisa OPENRSS_UPDATE_WEBHOOK_URL y el token.",
+    "triggerFailed": "El webhook de actualización falló. Revisa MORANDUBA_UPDATE_WEBHOOK_URL y el token.",
     "versionTitle": "Versión",
     "currentVersion": "Versión instalada: {version}",
     "checkNow": "Comprobar ahora",
     "upToDate": "Estás en la versión más reciente.",
-    "checkDisabled": "La comprobación automática está desactivada (OPENRSS_UPDATE_CHECK=false)."
+    "checkDisabled": "La comprobación automática está desactivada (MORANDUBA_UPDATE_CHECK=false)."
   },
   "front": {
     "title": "Portada",

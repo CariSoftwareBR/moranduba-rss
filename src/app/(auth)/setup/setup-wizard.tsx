@@ -18,7 +18,7 @@ const PROVIDERS: { id: Provider; title: string; icon: typeof Database }[] = [
   { id: "postgresql", title: "PostgreSQL", icon: Database },
 ];
 
-const DEFAULT_PG: PostgresInput = { host: "localhost", port: 5432, user: "openrss", password: "", database: "openrss", ssl: false };
+const DEFAULT_PG: PostgresInput = { host: "localhost", port: 5432, user: "moranduba", password: "", database: "moranduba", ssl: false };
 
 export function SetupWizard() {
   const t = useTranslations("setup");

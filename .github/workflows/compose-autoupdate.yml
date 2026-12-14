@@ -1,6 +1,6 @@
 name: Compose auto-update
 
-# Sobe o docker-compose.yml com uma imagem antiga e confere que o Watchtower atualiza o openRSS
+# Sobe o docker-compose.yml com uma imagem antiga e confere que o Watchtower atualiza o Moranduba RSS
 # sozinho (agendamento) e pelo botão "Atualizar agora" (webhook), sem tocar em outros containers.
 on:
   pull_request:
@@ -15,7 +15,7 @@ permissions:
   contents: read
 
 env:
-  IMAGE: ghcr.io/carisoftwarebr/openrss
+  IMAGE: ghcr.io/carisoftwarebr/moranduba-rss
   OLD_TAG: "0.1.2"
 
 jobs:
@@ -34,26 +34,26 @@ jobs:
           echo "OLD_ID=$OLD_ID" >> "$GITHUB_ENV"
           test "$OLD_ID" != "$(docker image inspect -f '{{.Id}}' "$IMAGE:latest")"
           docker tag "$IMAGE:$OLD_TAG" "$IMAGE:latest"
-          # Outro app do servidor, com o rótulo do Watchtower mas sem o escopo "openrss": não pode mudar.
+          # Outro app do servidor, com o rótulo do Watchtower mas sem o escopo "moranduba": não pode mudar.
           docker compose pull watchtower
           docker pull alpine:3.19
           docker tag alpine:3.19 alpine:latest
           docker run -d --name bystander --label com.centurylinklabs.watchtower.enable=true alpine:latest sleep 3600
           echo "BYSTANDER_ID=$(docker image inspect -f '{{.Id}}' alpine:3.19)" >> "$GITHUB_ENV"
           cat > .env <<'EOF'
-          DATABASE_URL=file:/data/openrss.db
-          OPENRSS_UPDATE_WEBHOOK_TOKEN=ci-token
+          DATABASE_URL=file:/data/moranduba.db
+          MORANDUBA_UPDATE_WEBHOOK_TOKEN=ci-token
           EOF
 
       - name: Scheduled update replaces the outdated image
         env:
-          OPENRSS_AUTO_UPDATE_SCHEDULE: "*/15 * * * * *"
+          MORANDUBA_AUTO_UPDATE_SCHEDULE: "*/15 * * * * *"
         run: |
           docker compose up -d --pull never
           wait_for_image() {
             for i in $(seq 1 60); do
-              id=$(docker compose ps -q openrss | xargs -r docker inspect -f '{{.Image}}' 2>/dev/null || true)
-              [ "$id" = "$NEW_ID" ] && echo "openrss updated to $id" && return 0
+              id=$(docker compose ps -q moranduba | xargs -r docker inspect -f '{{.Image}}' 2>/dev/null || true)
+              [ "$id" = "$NEW_ID" ] && echo "moranduba updated to $id" && return 0
               sleep 3
             done
             docker compose logs watchtower; return 1
@@ -69,22 +69,22 @@ jobs:
           docker tag "$IMAGE:$OLD_TAG" "$IMAGE:latest"
           # Agendamento padrão (4h): a troca só pode vir do webhook.
           docker compose up -d --pull never
-          test "$(docker inspect -f '{{.Image}}' "$(docker compose ps -q openrss)")" = "$OLD_ID"
+          test "$(docker inspect -f '{{.Image}}' "$(docker compose ps -q moranduba)")" = "$OLD_ID"
           for i in $(seq 1 60); do curl -fsS http://localhost:8285/api/health && break; sleep 3; done
           sleep 5
           # Mesma chamada do botão (src/lib/updates.ts), feita de dentro do container do app.
-          docker compose exec -T openrss node -e '
-            fetch(process.env.OPENRSS_UPDATE_WEBHOOK_URL, {
+          docker compose exec -T moranduba node -e '
+            fetch(process.env.MORANDUBA_UPDATE_WEBHOOK_URL, {
               method: "POST",
-              headers: { authorization: `Bearer ${process.env.OPENRSS_UPDATE_WEBHOOK_TOKEN}` },
+              headers: { authorization: `Bearer ${process.env.MORANDUBA_UPDATE_WEBHOOK_TOKEN}` },
               signal: AbortSignal.timeout(15000),
             }).then((r) => { console.log("webhook", r.status); process.exit(r.ok ? 0 : 1); },
                     (e) => { console.log("webhook", e.name); process.exit(e.name === "TimeoutError" ? 0 : 1); });
           ' || true
           for i in $(seq 1 60); do
-            id=$(docker compose ps -q openrss | xargs -r docker inspect -f '{{.Image}}' 2>/dev/null || true)
+            id=$(docker compose ps -q moranduba | xargs -r docker inspect -f '{{.Image}}' 2>/dev/null || true)
             if [ "$id" = "$NEW_ID" ]; then
-              echo "openrss updated to $id"
+              echo "moranduba updated to $id"
               for j in $(seq 1 60); do curl -fsS http://localhost:8285/api/health && exit 0; sleep 3; done
               break
             fi

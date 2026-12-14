@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/readme/hero-pt-BR.svg" alt="openRSS — seus feeds, sua IA, seu servidor. Um leitor RSS self-hosted e silencioso, com IA que trabalha por você." width="100%">
+<img src="docs/readme/hero-pt-BR.svg" alt="Moranduba RSS — seus feeds, sua IA, seu servidor. Um leitor RSS self-hosted e silencioso, com IA que trabalha por você." width="100%">
 
 <br>
 
@@ -8,21 +8,21 @@
 
 <br>
 
-<a href="https://github.com/CariSoftwareBR/openRSS/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/CariSoftwareBR/openRSS/ci.yml?branch=main&style=flat-square&label=CI&labelColor=111111&color=ff7a17" alt="CI"></a>
+<a href="https://github.com/CariSoftwareBR/moranduba-rss/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/CariSoftwareBR/moranduba-rss/ci.yml?branch=main&style=flat-square&label=CI&labelColor=111111&color=ff7a17" alt="CI"></a>
 <a href="LICENSE"><img src="https://img.shields.io/badge/licen%C3%A7a-Apache%202.0-ff7a17?style=flat-square&labelColor=111111" alt="Licença Apache 2.0"></a>
-<a href="https://github.com/CariSoftwareBR/openRSS/pkgs/container/openrss"><img src="https://img.shields.io/badge/ghcr.io-openrss-ff7a17?style=flat-square&logo=docker&logoColor=white&labelColor=111111" alt="Imagem no GHCR"></a>
+<a href="https://github.com/CariSoftwareBR/moranduba-rss/pkgs/container/moranduba-rss"><img src="https://img.shields.io/badge/ghcr.io-moranduba--rss-ff7a17?style=flat-square&logo=docker&logoColor=white&labelColor=111111" alt="Imagem no GHCR"></a>
 <a href="https://buymeacoffee.com/pcarinhena"><img src="https://img.shields.io/badge/buy%20me%20a%20coffee-ffdd00?style=flat-square&logo=buymeacoffee&logoColor=black" alt="Buy Me a Coffee"></a>
 
 </div>
 
 <br>
 
-<img src="docs/readme/showcase-pt-BR.webp" alt="O leitor do openRSS nos temas escuro e claro, com o resumo da IA acima de uma matéria do Olhar Digital" width="100%">
+<img src="docs/readme/showcase-pt-BR.webp" alt="O leitor do Moranduba RSS nos temas escuro e claro, com o resumo da IA acima de uma matéria do Olhar Digital" width="100%">
 
 <br>
 <br>
 
-<img src="docs/readme/signal-pt-BR.svg" alt="Do ruído ao sinal: centenas de manchetes não lidas entram; o openRSS agrupa as repetidas, dá uma nota de 0 a 100 a cada artigo e resume, deixando uma lista Hoje enxuta e um digest diário" width="100%">
+<img src="docs/readme/signal-pt-BR.svg" alt="Do ruído ao sinal: centenas de manchetes não lidas entram; o Moranduba RSS agrupa as repetidas, dá uma nota de 0 a 100 a cada artigo e resume, deixando uma lista Hoje enxuta e um digest diário" width="100%">
 
 <br>
 <br>
@@ -61,7 +61,7 @@
 <img src="docs/readme/install-pt-BR.svg" alt="Cole uma frase no Claude Code, Codex, Cursor ou qualquer agente de IA: Docker verificado, repositório clonado, container no ar, health check OK, pronto em localhost:8285" width="100%">
 
 ```text
-Instale o openRSS: https://github.com/CariSoftwareBR/openRSS
+Instale o Moranduba RSS: https://github.com/CariSoftwareBR/moranduba-rss
 ```
 
 <sub>**Agentes de IA:** sigam o [INSTALL.md](INSTALL.md#install) exatamente, do início ao fim. Usem Docker com SQLite, a menos que o usuário peça PostgreSQL, e passem o navegador ao usuário só para criar a conta de administrador.</sub>
@@ -72,9 +72,9 @@ Instale o openRSS: https://github.com/CariSoftwareBR/openRSS
 <br>
 
 ```bash
-git clone https://github.com/CariSoftwareBR/openRSS.git && cd openRSS
+git clone https://github.com/CariSoftwareBR/moranduba-rss.git && cd moranduba-rss
 docker compose up -d --build
-docker compose logs openrss | grep -i token   # token de instalação para a primeira visita
+docker compose logs moranduba | grep -i token   # token de instalação para a primeira visita
 ```
 
 Abra **http://localhost:8285/setup**, cole o token, escolha **SQLite** e crie sua conta de administrador. PostgreSQL, imagem pronta no GHCR, configuração e solução de problemas estão no [guia de instalação](INSTALL.md) (em inglês).

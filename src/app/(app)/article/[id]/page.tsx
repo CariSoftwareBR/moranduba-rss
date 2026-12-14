@@ -6,8 +6,8 @@ import { getArticle } from "@/lib/queries";
 import { requireUser } from "@/lib/session";
 import { StandaloneReader } from "./standalone-reader";
 
-/** Enviado por public/sw.js ao guardar artigos para ler offline. */
-const OFFLINE_SYNC_HEADER = "x-openrss-offline-sync";
+/** Enviado por public/sw.js ao guardar artigos para ler offline (o segundo, por service workers de antes da troca de nome). */
+const OFFLINE_SYNC_HEADERS = ["x-moranduba-offline-sync", "x-openrss-offline-sync"];
 
 export default async function ArticlePage({ params }: PageProps<"/article/[id]">) {
   const { id } = await params;
@@ -16,7 +16,8 @@ export default async function ArticlePage({ params }: PageProps<"/article/[id]">
   if (!article) notFound();
 
   // O service worker baixa artigos para leitura offline: isso não conta como leitura.
-  const offlineSync = (await headers()).get(OFFLINE_SYNC_HEADER) === "1";
+  const requestHeaders = await headers();
+  const offlineSync = OFFLINE_SYNC_HEADERS.some((name) => requestHeaders.get(name) === "1");
   let state = article.state;
   if (!state?.isRead && !offlineSync) {
     state = await db.userArticle.upsert({

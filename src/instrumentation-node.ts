@@ -11,13 +11,13 @@ export async function registerNodeRuntime() {
   }
 
   if (!database) {
-    console.log("openRSS: configuração inicial pendente — acesse /setup no navegador.");
-    console.log(`openRSS: token de instalação: ${setupToken()}`);
+    console.log("Moranduba RSS: configuração inicial pendente — acesse /setup no navegador.");
+    console.log(`Moranduba RSS: token de instalação: ${setupToken()}`);
     return;
   }
 
   try {
-    console.log(`openRSS: aplicando migrations (${database.provider})...`);
+    console.log(`Moranduba RSS: aplicando migrations (${database.provider})...`);
     const { runMigrations } = await import("@/lib/setup/migrate");
     await runMigrations(database);
   } catch (error) {

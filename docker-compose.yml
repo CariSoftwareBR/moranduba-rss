@@ -1,23 +1,23 @@
-# openRSS — imagem publicada + atualização automática (Watchtower). Funciona igual no Docker,
+# Moranduba RSS — imagem publicada + atualização automática (Watchtower). Funciona igual no Docker,
 # no Dokploy, no Portainer e no Coolify: cole este arquivo e defina BETTER_AUTH_URL.
 #   docker compose up -d
 # Na primeira visita, o assistente pergunta qual banco usar (SQLite ou PostgreSQL).
-# Config, segredo e o banco SQLite ficam no volume "openrss-data".
+# Config, segredo e o banco SQLite ficam no volume "moranduba-data".
 services:
-  openrss:
+  moranduba:
     # "latest" acompanha a main e é reconstruída toda semana com os patches do Node/Debian.
-    # Para ficar numa versão: OPENRSS_IMAGE_TAG=0.1 (ou 0.1.3). O Watchtower segue a tag escolhida.
-    image: ghcr.io/carisoftwarebr/openrss:${OPENRSS_IMAGE_TAG:-latest}
+    # Para ficar numa versão: MORANDUBA_IMAGE_TAG=0.1 (ou 0.1.3). O Watchtower segue a tag escolhida.
+    image: ghcr.io/carisoftwarebr/moranduba-rss:${MORANDUBA_IMAGE_TAG:-latest}
     pull_policy: always
     restart: unless-stopped
     ports:
-      - "${OPENRSS_PORT:-8285}:3000"
+      - "${MORANDUBA_PORT:-8285}:3000"
     environment:
       # Opcional: se vazio, é gerado no primeiro boot e salvo em /data/config.json.
       APP_SECRET: ${APP_SECRET:-}
       # Endereço que você abre no navegador (ex.: https://rss.exemplo.com).
       BETTER_AUTH_URL: ${BETTER_AUTH_URL:-http://localhost:8285}
-      # Opcional: defina para pular o assistente (ex.: file:/data/openrss.db ou postgresql://...).
+      # Opcional: defina para pular o assistente (ex.: file:/data/moranduba.db ou postgresql://...).
       DATABASE_URL: ${DATABASE_URL:-}
       ALLOW_PRIVATE_FEEDS: ${ALLOW_PRIVATE_FEEDS:-false}
       ALLOW_PRIVATE_WEBHOOKS: ${ALLOW_PRIVATE_WEBHOOKS:-false}
@@ -39,20 +39,20 @@ services:
       SMTP_FROM: ${SMTP_FROM:-}
       DISABLE_SCHEDULER: ${DISABLE_SCHEDULER:-false}
       # Cópia semanal do SQLite em /data/backups (mantém as 3 últimas).
-      OPENRSS_SQLITE_BACKUP: ${OPENRSS_SQLITE_BACKUP:-false}
+      MORANDUBA_SQLITE_BACKUP: ${MORANDUBA_SQLITE_BACKUP:-false}
       # Aviso de nova versão para admins (consulta as releases do GitHub a cada 12 h).
-      OPENRSS_UPDATE_CHECK: ${OPENRSS_UPDATE_CHECK:-true}
+      MORANDUBA_UPDATE_CHECK: ${MORANDUBA_UPDATE_CHECK:-true}
       # Botão "Atualizar agora": pede ao Watchtower abaixo que baixe a imagem nova e reinicie.
-      OPENRSS_UPDATE_WEBHOOK_URL: ${OPENRSS_UPDATE_WEBHOOK_URL:-http://watchtower:8080/v1/update}
-      OPENRSS_UPDATE_WEBHOOK_TOKEN: ${OPENRSS_UPDATE_WEBHOOK_TOKEN:-openrss-update}
+      MORANDUBA_UPDATE_WEBHOOK_URL: ${MORANDUBA_UPDATE_WEBHOOK_URL:-http://watchtower:8080/v1/update}
+      MORANDUBA_UPDATE_WEBHOOK_TOKEN: ${MORANDUBA_UPDATE_WEBHOOK_TOKEN:-moranduba-update}
     labels:
       - com.centurylinklabs.watchtower.enable=true
-      - com.centurylinklabs.watchtower.scope=openrss
+      - com.centurylinklabs.watchtower.scope=moranduba
     volumes:
-      - openrss-data:/data
+      - moranduba-data:/data
 
-  # Atualiza o openRSS sozinho: todo dia às 4h (TZ) e quando o admin clica em "Atualizar agora".
-  # O escopo "openrss" faz ele ignorar todos os outros containers do servidor.
+  # Atualiza o Moranduba RSS sozinho: todo dia às 4h (TZ) e quando o admin clica em "Atualizar agora".
+  # O escopo "moranduba" faz ele ignorar todos os outros containers do servidor.
   # Para desligar a atualização automática, remova este serviço.
   watchtower:
     image: nickfedor/watchtower:latest
@@ -61,18 +61,18 @@ services:
       - /var/run/docker.sock:/var/run/docker.sock
     environment:
       TZ: ${TZ:-America/Sao_Paulo}
-      WATCHTOWER_SCOPE: openrss
+      WATCHTOWER_SCOPE: moranduba
       WATCHTOWER_LABEL_ENABLE: "true"
       WATCHTOWER_CLEANUP: "true"
       WATCHTOWER_INCLUDE_RESTARTING: "true"
       # Cron com segundos: segundo minuto hora dia mês dia-da-semana.
-      WATCHTOWER_SCHEDULE: ${OPENRSS_AUTO_UPDATE_SCHEDULE:-0 0 4 * * *}
+      WATCHTOWER_SCHEDULE: ${MORANDUBA_AUTO_UPDATE_SCHEDULE:-0 0 4 * * *}
       WATCHTOWER_HTTP_API_UPDATE: "true"
       WATCHTOWER_HTTP_API_PERIODIC_POLLS: "true"
       # Só é acessível pela rede interna do compose (a porta 8080 não é publicada).
-      WATCHTOWER_HTTP_API_TOKEN: ${OPENRSS_UPDATE_WEBHOOK_TOKEN:-openrss-update}
+      WATCHTOWER_HTTP_API_TOKEN: ${MORANDUBA_UPDATE_WEBHOOK_TOKEN:-moranduba-update}
     labels:
-      - com.centurylinklabs.watchtower.scope=openrss
+      - com.centurylinklabs.watchtower.scope=moranduba
 
 volumes:
-  openrss-data:
+  moranduba-data:

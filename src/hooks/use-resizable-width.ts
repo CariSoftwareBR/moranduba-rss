@@ -1,8 +1,9 @@
 "use client";
 
+import "@/lib/legacy-storage";
 import { useCallback, useState, useSyncExternalStore } from "react";
 
-const EVENT = "openrss:resize";
+const EVENT = "moranduba:resize";
 
 function subscribe(callback: () => void) {
   window.addEventListener(EVENT, callback);

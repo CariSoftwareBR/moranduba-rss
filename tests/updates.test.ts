@@ -14,13 +14,13 @@ describe("isNewerVersion", () => {
 
 describe("installMethod", () => {
   it("defaults to docker and accepts known stores", () => {
-    delete process.env.OPENRSS_INSTALL_METHOD;
+    delete process.env.MORANDUBA_INSTALL_METHOD;
     expect(installMethod()).toBe("docker");
-    process.env.OPENRSS_INSTALL_METHOD = "Umbrel";
+    process.env.MORANDUBA_INSTALL_METHOD = "Umbrel";
     expect(installMethod()).toBe("umbrel");
-    process.env.OPENRSS_INSTALL_METHOD = "whatever";
+    process.env.MORANDUBA_INSTALL_METHOD = "whatever";
     expect(installMethod()).toBe("docker");
-    delete process.env.OPENRSS_INSTALL_METHOD;
+    delete process.env.MORANDUBA_INSTALL_METHOD;
   });
 });
 
@@ -41,8 +41,8 @@ describe("checkForUpdate", () => {
 
   afterEach(() => {
     vi.unstubAllGlobals();
-    delete process.env.OPENRSS_INSTALL_METHOD;
-    delete (globalThis as { openrssRelease?: unknown }).openrssRelease;
+    delete process.env.MORANDUBA_INSTALL_METHOD;
+    delete (globalThis as { morandubaRelease?: unknown }).morandubaRelease;
   });
 
   it("throws when GitHub cannot be reached instead of reporting 'up to date'", async () => {
@@ -55,7 +55,7 @@ describe("checkForUpdate", () => {
     const update = await checkForUpdate();
     expect(update?.latest).toBe("99.0.0");
     expect(update?.notes).toBe("notas");
-    expect(fetchMock.mock.calls.map(([u]) => String(u))).toContain("https://ghcr.io/v2/carisoftwarebr/openrss/manifests/99.0.0");
+    expect(fetchMock.mock.calls.map(([u]) => String(u))).toContain("https://ghcr.io/v2/carisoftwarebr/moranduba-rss/manifests/99.0.0");
   });
 
   it("hides the release while its Docker image is still being built", async () => {
@@ -69,7 +69,7 @@ describe("checkForUpdate", () => {
   });
 
   it("does not wait for the image on source installs", async () => {
-    process.env.OPENRSS_INSTALL_METHOD = "source";
+    process.env.MORANDUBA_INSTALL_METHOD = "source";
     const fetchMock = stubNetwork(404);
     expect((await checkForUpdate())?.latest).toBe("99.0.0");
     expect(fetchMock.mock.calls.some(([u]) => String(u).includes("ghcr.io"))).toBe(false);
@@ -85,6 +85,6 @@ describe("imagePublished", () => {
     );
     vi.stubGlobal("fetch", fetchMock);
     expect(await imagePublished("v0.1.6")).toBe(true);
-    expect(String(fetchMock.mock.calls[1][0])).toBe("https://ghcr.io/v2/carisoftwarebr/openrss/manifests/0.1.6");
+    expect(String(fetchMock.mock.calls[1][0])).toBe("https://ghcr.io/v2/carisoftwarebr/moranduba-rss/manifests/0.1.6");
   });
 });

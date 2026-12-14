@@ -69,7 +69,7 @@ export function ArticleWorkspace({
   const [loadingMore, startLoadMore] = useTransition();
   const [pending, startTransition] = useTransition();
   const searchRef = useRef<HTMLInputElement>(null);
-  const listSize = useResizableWidth("openrss:list-width", { defaultWidth: 416, min: 280, max: 900, minContent: 420 });
+  const listSize = useResizableWidth("moranduba:list-width", { defaultWidth: 416, min: 280, max: 900, minContent: 420 });
   const openRequest = useRef(0);
   const mutationRequest = useRef(new Map<string, number>());
   const mutationQueue = useRef(new Map<string, Promise<unknown>>());

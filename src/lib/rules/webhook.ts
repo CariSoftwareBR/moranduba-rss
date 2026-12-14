@@ -11,7 +11,7 @@ export type WebhookPayload = {
 /** Destinos na rede local (ex.: ntfy em casa) só com ALLOW_PRIVATE_WEBHOOKS=true. */
 const allowPrivate = () => process.env.ALLOW_PRIVATE_WEBHOOKS === "true";
 
-/** Link do artigo no openRSS quando a URL pública é conhecida; senão, o original. */
+/** Link do artigo no Moranduba RSS quando a URL pública é conhecida; senão, o original. */
 function articleLink(article: WebhookPayload["article"]) {
   const base = process.env.BETTER_AUTH_URL?.replace(/\/$/, "");
   return base ? `${base}/article/${article.id}` : (article.url ?? "");
@@ -31,11 +31,11 @@ export function buildWebhookRequest(webhookUrl: string, format: WebhookFormat, p
       if (!topic || topic.includes("/")) throw new LocalizedError("webhookInvalid");
       return {
         url: new URL("/", url).toString(),
-        body: { topic, title: `openRSS · ${rule}`, message: line, ...(link ? { click: link } : {}), tags: ["newspaper"] },
+        body: { topic, title: `Moranduba RSS · ${rule}`, message: line, ...(link ? { click: link } : {}), tags: ["newspaper"] },
       };
     }
     case "discord":
-      return { url: url.toString(), body: { username: "openRSS", content: `**${rule}** · ${link ? `[${article.title}](<${link}>)` : article.title} — ${article.feed}` } };
+      return { url: url.toString(), body: { username: "Moranduba RSS", content: `**${rule}** · ${link ? `[${article.title}](<${link}>)` : article.title} — ${article.feed}` } };
     case "slack":
       return { url: url.toString(), body: { text: `*${rule}* · ${link ? `<${link}|${article.title}>` : article.title} — ${article.feed}` } };
     case "telegram": {

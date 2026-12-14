@@ -21,7 +21,7 @@ type RuntimeEnvironment = {
   APP_SECRET?: string;
   DATABASE_PROVIDER?: string;
   DATABASE_URL?: string;
-  OPENRSS_DATA_DIR?: string;
+  MORANDUBA_DATA_DIR?: string;
 };
 
 const APP_SECRET_PLACEHOLDERS = new Set([
@@ -41,17 +41,43 @@ export class SetupRequiredError extends Error {
 
 const processEnv = () => process.env as RuntimeEnvironment;
 
+// ── Instalações com o nome antigo do projeto ─────────
+
+const ENV_PREFIX = "MORANDUBA_";
+const LEGACY_ENV_PREFIX = "OPENRSS_";
+const SQLITE_FILE = "moranduba.db";
+const LEGACY_SQLITE_FILE = "openrss.db";
+
+/**
+ * Instalações anteriores à troca de nome configuram o app com OPENRSS_*: cada uma vale como a
+ * MORANDUBA_* equivalente quando esta não estiver definida. Roda ao carregar o módulo, antes de
+ * qualquer leitura do ambiente.
+ */
+export function applyLegacyEnv(env: Record<string, string | undefined> = process.env) {
+  for (const [key, value] of Object.entries(env)) {
+    if (!key.startsWith(LEGACY_ENV_PREFIX) || value === undefined) continue;
+    const current = ENV_PREFIX + key.slice(LEGACY_ENV_PREFIX.length);
+    if (env[current] === undefined) env[current] = value;
+  }
+}
+
+applyLegacyEnv();
+
 export function readDataDir(env: RuntimeEnvironment = processEnv()) {
-  return env.OPENRSS_DATA_DIR?.trim() || "./data";
+  return env.MORANDUBA_DATA_DIR?.trim() || "./data";
 }
 
 export function configFilePath(dataDir: string) {
   return join(dataDir, "config.json");
 }
 
-/** URL do SQLite derivada da pasta de dados (não é gravada no config.json). */
+/**
+ * URL do SQLite derivada da pasta de dados (não é gravada no config.json). Mantém o arquivo das
+ * instalações anteriores à troca de nome enquanto ele for o único na pasta.
+ */
 export function sqliteUrl(dataDir: string) {
-  return `file:${dataDir.replace(/\\/g, "/").replace(/\/$/, "")}/openrss.db`;
+  const legacy = !existsSync(join(dataDir, SQLITE_FILE)) && existsSync(join(dataDir, LEGACY_SQLITE_FILE));
+  return `file:${dataDir.replace(/\\/g, "/").replace(/\/$/, "")}/${legacy ? LEGACY_SQLITE_FILE : SQLITE_FILE}`;
 }
 
 // ── config.json ──────────────────────────────────────
@@ -180,7 +206,7 @@ export function readAppSecret(
 
   const generated = randomBytes(32).toString("base64url");
   writeStoredConfig(dataDir, { version: 1, ...config, appSecret: generated });
-  console.log(`openRSS: APP_SECRET gerado e salvo em ${configFilePath(dataDir)}.`);
+  console.log(`Moranduba RSS: APP_SECRET gerado e salvo em ${configFilePath(dataDir)}.`);
   return generated;
 }
 
@@ -189,7 +215,7 @@ export function readAppSecret(
  * Impede que qualquer um que alcance a instância antes do dono escolha o banco de dados.
  */
 export function setupToken(env: RuntimeEnvironment = processEnv()) {
-  const digest = createHmac("sha256", readAppSecret(env)).update("openrss:setup-token").digest("hex").slice(0, 16);
+  const digest = createHmac("sha256", readAppSecret(env)).update("moranduba:setup-token").digest("hex").slice(0, 16);
   return digest.match(/.{4}/g)!.join("-");
 }
 

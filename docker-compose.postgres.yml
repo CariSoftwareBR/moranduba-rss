@@ -1,4 +1,4 @@
-# openRSS com PostgreSQL embutido — para instâncias com mais usuários.
+# Moranduba RSS com PostgreSQL embutido — para instâncias com mais usuários.
 # DATABASE_URL já vem definida, então o assistente de instalação é pulado.
 #   POSTGRES_PASSWORD=$(openssl rand -hex 32) docker compose -f docker-compose.postgres.yml up -d --build
 services:
@@ -8,23 +8,23 @@ services:
     pull_policy: always
     restart: unless-stopped
     environment:
-      POSTGRES_USER: openrss
+      POSTGRES_USER: moranduba
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD}
-      POSTGRES_DB: openrss
+      POSTGRES_DB: moranduba
     volumes:
-      - openrss-pg:/var/lib/postgresql/data
+      - moranduba-pg:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U openrss -d openrss"]
+      test: ["CMD-SHELL", "pg_isready -U moranduba -d moranduba"]
       interval: 5s
       timeout: 5s
       retries: 10
 
-  openrss:
+  moranduba:
     build:
       context: .
       # Baixa a imagem base mais recente a cada build (patches de segurança do Node/Debian).
       pull: true
-    image: openrss:${OPENRSS_IMAGE_TAG:-local}
+    image: moranduba:${MORANDUBA_IMAGE_TAG:-local}
     restart: unless-stopped
     depends_on:
       postgres:
@@ -36,7 +36,7 @@ services:
       APP_SECRET: ${APP_SECRET:-}
       BETTER_AUTH_URL: ${BETTER_AUTH_URL:-http://localhost:8285}
       DATABASE_PROVIDER: postgresql
-      DATABASE_URL: postgresql://openrss:${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD}@postgres:5432/openrss
+      DATABASE_URL: postgresql://moranduba:${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD}@postgres:5432/moranduba
       ALLOW_PRIVATE_FEEDS: ${ALLOW_PRIVATE_FEEDS:-false}
       ALLOW_PRIVATE_WEBHOOKS: ${ALLOW_PRIVATE_WEBHOOKS:-false}
       # Login único (opcional): veja a tabela de variáveis no README.
@@ -58,8 +58,8 @@ services:
       DISABLE_SCHEDULER: ${DISABLE_SCHEDULER:-false}
     volumes:
       # Guarda o APP_SECRET gerado (config.json) entre atualizações.
-      - openrss-data:/data
+      - moranduba-data:/data
 
 volumes:
-  openrss-pg:
-  openrss-data:
+  moranduba-pg:
+  moranduba-data:

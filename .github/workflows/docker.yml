@@ -31,19 +31,19 @@ jobs:
         with:
           context: .
           load: true
-          tags: openrss:smoke
+          tags: moranduba:smoke
           cache-from: type=gha
           cache-to: type=gha,mode=max
       - name: Start the container and wait for /api/health
         run: |
-          docker run -d --name openrss -p 8285:3000 -e DATABASE_URL=file:/data/openrss.db openrss:smoke
+          docker run -d --name moranduba -p 8285:3000 -e DATABASE_URL=file:/data/moranduba.db moranduba:smoke
           for i in $(seq 1 60); do
             if curl -fsS http://localhost:8285/api/health | tee /tmp/health.json | grep -q '"status":"ok"'; then
               cat /tmp/health.json; exit 0
             fi
             sleep 2
           done
-          docker logs openrss
+          docker logs moranduba
           exit 1
 
   publish:
@@ -59,10 +59,14 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
+      # Também publica no nome de antes da troca de nome do projeto (ghcr.io/carisoftwarebr/openrss):
+      # instalações antigas seguem atualizando pelo Watchtower e pelo aviso de nova versão sem mudar nada.
       - id: meta
         uses: docker/metadata-action@v6
         with:
-          images: ghcr.io/${{ github.repository }}
+          images: |
+            ghcr.io/${{ github.repository }}
+            ghcr.io/carisoftwarebr/openrss
           tags: |
             type=sha,format=long
             type=ref,event=tag

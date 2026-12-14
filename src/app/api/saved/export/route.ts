@@ -47,7 +47,7 @@ export async function GET(request: Request) {
     return new Response(JSON.stringify({ exportedAt: new Date().toISOString(), count: items.length, items }, null, 2), {
       headers: {
         "content-type": "application/json; charset=utf-8",
-        "content-disposition": `attachment; filename="openrss-salvos-${day}.json"`,
+        "content-disposition": `attachment; filename="moranduba-salvos-${day}.json"`,
       },
     });
   }
@@ -61,12 +61,12 @@ export async function GET(request: Request) {
       return `    <DT><A HREF="${escapeHtml(i.url!)}" ADD_DATE="${added}"${tags}>${escapeHtml(i.title)}</A>${note}`;
     });
   const html = `<!DOCTYPE NETSCAPE-Bookmark-file-1>
-<!-- Exportado pelo openRSS -->
+<!-- Exportado pelo Moranduba RSS -->
 <META HTTP-EQUIV="Content-Type" CONTENT="text/html; charset=UTF-8">
-<TITLE>openRSS</TITLE>
-<H1>openRSS</H1>
+<TITLE>Moranduba RSS</TITLE>
+<H1>Moranduba RSS</H1>
 <DL><p>
-  <DT><H3>openRSS</H3>
+  <DT><H3>Moranduba RSS</H3>
   <DL><p>
 ${lines.join("\n")}
   </DL><p>
@@ -75,7 +75,7 @@ ${lines.join("\n")}
   return new Response(html, {
     headers: {
       "content-type": "text/html; charset=utf-8",
-      "content-disposition": `attachment; filename="openrss-salvos-${day}.html"`,
+      "content-disposition": `attachment; filename="moranduba-salvos-${day}.html"`,
     },
   });
 }
