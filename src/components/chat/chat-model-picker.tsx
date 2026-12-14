@@ -22,7 +22,7 @@ export const REASONING: { value: Reasoning; label: string }[] = [
   { value: "xhigh", label: "XHigh" },
 ];
 
-const KEY = "openrss:chat-model";
+const KEY = "moranduba:chat-model";
 
 function subscribe(callback: () => void) {
   window.addEventListener(KEY, callback);

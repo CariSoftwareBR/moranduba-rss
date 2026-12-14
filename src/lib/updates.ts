@@ -4,9 +4,9 @@ import pkg from "../../package.json";
 /** Versão em execução (package.json, atualizado a cada release). */
 export const APP_VERSION: string = pkg.version;
 
-const REPOSITORY = "CariSoftwareBR/openRSS";
+const REPOSITORY = "CariSoftwareBR/moranduba-rss";
 /** Imagem publicada pelo workflow Docker (ghcr.io), com uma tag por versão ("0.1.6"). */
-const IMAGE = "carisoftwarebr/openrss";
+const IMAGE = "carisoftwarebr/moranduba-rss";
 const CHECK_INTERVAL_MS = 12 * 3600_000;
 const RETRY_AFTER_FAILURE_MS = 3600_000;
 /** Release publicada no GitHub, mas a imagem ainda está sendo construída: checa de novo logo. */
@@ -29,21 +29,21 @@ export type UpdateInfo = {
 type Release = { tag: string; notes: string; url: string; publishedAt: string | null };
 
 const globalForUpdates = globalThis as unknown as {
-  openrssRelease?: { checkedAt: number; release: Release | null; pending?: Promise<boolean> };
+  morandubaRelease?: { checkedAt: number; release: Release | null; pending?: Promise<boolean> };
 };
 
 export function updateCheckEnabled() {
-  return process.env.OPENRSS_UPDATE_CHECK !== "false";
+  return process.env.MORANDUBA_UPDATE_CHECK !== "false";
 }
 
 export function installMethod(): InstallMethod {
-  const value = process.env.OPENRSS_INSTALL_METHOD?.trim().toLowerCase();
+  const value = process.env.MORANDUBA_INSTALL_METHOD?.trim().toLowerCase();
   return value === "umbrel" || value === "casaos" || value === "unraid" || value === "source" ? value : "docker";
 }
 
 function updateWebhook() {
-  const url = process.env.OPENRSS_UPDATE_WEBHOOK_URL?.trim();
-  return url ? { url, token: process.env.OPENRSS_UPDATE_WEBHOOK_TOKEN?.trim() || null } : null;
+  const url = process.env.MORANDUBA_UPDATE_WEBHOOK_URL?.trim();
+  return url ? { url, token: process.env.MORANDUBA_UPDATE_WEBHOOK_TOKEN?.trim() || null } : null;
 }
 
 /** Compara versões "1.2.3" (ignora o "v" e sufixos de pré-release). */
@@ -90,7 +90,7 @@ export async function imagePublished(tag: string): Promise<boolean> {
 /** `building`: a release existe, mas a imagem dela ainda não foi publicada. */
 async function fetchLatestRelease(): Promise<{ release: Release | null; building: boolean }> {
   const res = await fetch(`https://api.github.com/repos/${REPOSITORY}/releases/latest`, {
-    headers: { accept: "application/vnd.github+json", "user-agent": `openRSS/${APP_VERSION}` },
+    headers: { accept: "application/vnd.github+json", "user-agent": `MorandubaRSS/${APP_VERSION}` },
     signal: AbortSignal.timeout(8000),
   });
   if (!res.ok) throw new Error(`GitHub ${res.status}`);
@@ -115,12 +115,12 @@ async function fetchLatestRelease(): Promise<{ release: Release | null; building
  * Resolve com `false` quando o GitHub não respondeu (o cache anterior continua valendo).
  */
 function refreshRelease(force = false): Promise<boolean> {
-  const state = globalForUpdates.openrssRelease;
+  const state = globalForUpdates.morandubaRelease;
   if (state?.pending) return state.pending;
   if (!force && state && Date.now() - state.checkedAt < CHECK_INTERVAL_MS) return Promise.resolve(true);
   const pending = fetchLatestRelease()
     .then(({ release, building }) => {
-      globalForUpdates.openrssRelease = building
+      globalForUpdates.morandubaRelease = building
         ? // Mantém o aviso anterior (se houver) e volta a olhar em 15 min, não em 12 h.
           { checkedAt: Date.now() - CHECK_INTERVAL_MS + RETRY_WHILE_BUILDING_MS, release: state?.release ?? null }
         : { checkedAt: Date.now(), release };
@@ -128,13 +128,13 @@ function refreshRelease(force = false): Promise<boolean> {
     })
     .catch((err) => {
       console.error("[updates]", err instanceof Error ? err.message : err);
-      globalForUpdates.openrssRelease = {
+      globalForUpdates.morandubaRelease = {
         checkedAt: Date.now() - CHECK_INTERVAL_MS + RETRY_AFTER_FAILURE_MS,
         release: state?.release ?? null,
       };
       return false;
     });
-  globalForUpdates.openrssRelease = { checkedAt: state?.checkedAt ?? 0, release: state?.release ?? null, pending };
+  globalForUpdates.morandubaRelease = { checkedAt: state?.checkedAt ?? 0, release: state?.release ?? null, pending };
   return pending;
 }
 
@@ -158,13 +158,13 @@ function toInfo(release: Release | null): UpdateInfo | null {
 export function getCachedUpdate(): UpdateInfo | null {
   if (!updateCheckEnabled()) return null;
   void refreshRelease();
-  return toInfo(globalForUpdates.openrssRelease?.release ?? null);
+  return toInfo(globalForUpdates.morandubaRelease?.release ?? null);
 }
 
 /** Checagem manual (botão "Verificar agora"): espera a resposta do GitHub e falha se ela não vier. */
 export async function checkForUpdate(): Promise<UpdateInfo | null> {
   if (!(await refreshRelease(true))) throw new Error("update check failed");
-  return toInfo(globalForUpdates.openrssRelease?.release ?? null);
+  return toInfo(globalForUpdates.morandubaRelease?.release ?? null);
 }
 
 /** Dispara o webhook de atualização (ex.: Watchtower HTTP API), que baixa a imagem nova e reinicia. */

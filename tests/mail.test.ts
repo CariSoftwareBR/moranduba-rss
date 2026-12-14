@@ -6,16 +6,16 @@ import { startFakeSmtp, decodeMail } from "./helpers/fake-smtp";
 import { startFakeOpenAI } from "./helpers/fake-openai";
 
 // Banco SQLite real + SMTP falso: redefinição de senha e digest por e-mail de ponta a ponta.
-const dataDir = mkdtempSync(join(tmpdir(), "openrss-mail-test-"));
+const dataDir = mkdtempSync(join(tmpdir(), "moranduba-mail-test-"));
 process.env.DATABASE_PROVIDER = "sqlite";
-process.env.DATABASE_URL = `file:${dataDir}/openrss.db`;
+process.env.DATABASE_URL = `file:${dataDir}/moranduba.db`;
 process.env.APP_SECRET = "test-only-random-secret-value";
 process.env.BETTER_AUTH_URL = "http://localhost:3000";
 const smtp = await startFakeSmtp();
 process.env.SMTP_HOST = "127.0.0.1";
 process.env.SMTP_PORT = String(smtp.port);
 process.env.SMTP_SECURE = "false";
-process.env.SMTP_FROM = "openRSS <noreply@example.test>";
+process.env.SMTP_FROM = "Moranduba RSS <noreply@example.test>";
 
 const { runMigrations } = await import("@/lib/setup/migrate");
 await runMigrations({ provider: "sqlite", url: process.env.DATABASE_URL });

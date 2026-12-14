@@ -98,7 +98,7 @@ export function AppShell({
   const [openOn, setOpenOn] = useState<string | null>(null);
   const mobileOpen = openOn === pathname;
   const setMobileOpen = (open: boolean) => setOpenOn(open ? pathname : null);
-  const sidebarSize = useResizableWidth("openrss:sidebar-width", { defaultWidth: 256, min: 200, max: 520 });
+  const sidebarSize = useResizableWidth("moranduba:sidebar-width", { defaultWidth: 256, min: 200, max: 520 });
 
   return (
     <SidebarCountsProvider sidebar={sidebar}>
@@ -130,7 +130,7 @@ export function AppShell({
                 </Dialog.Portal>
               </Dialog.Root>
               <span className="flex items-center gap-1.5 font-semibold">
-                <Rss className="size-4 text-primary" /> openRSS
+                <Rss className="size-4 text-primary" /> Moranduba RSS
               </span>
               <ThemeToggle className="ml-auto" />
             </div>
@@ -267,7 +267,7 @@ function SidebarContent({
     <div className="flex min-h-0 w-full flex-col">
       <div className="flex h-12 items-center justify-between px-3">
         <Link href="/" className="flex items-center gap-1.5 font-semibold tracking-tight">
-          <Rss className="size-4 text-primary" /> openRSS
+          <Rss className="size-4 text-primary" /> Moranduba RSS
         </Link>
         {onClose && (
           <Button variant="ghost" size="icon-sm" aria-label={t("closeMenu")} onClick={onClose}>
@@ -450,7 +450,7 @@ function SidebarContent({
           <p className="truncate text-[0.6875rem] text-muted-foreground">{user.email}</p>
         </div>
         <Button asChild variant="ghost" size="icon-sm" aria-label={t("viewSourceOnGithub")} title={t("viewSourceOnGithub")}>
-          <a href="https://github.com/CariSoftwareBR/openRSS" target="_blank" rel="noopener noreferrer">
+          <a href="https://github.com/CariSoftwareBR/moranduba-rss" target="_blank" rel="noopener noreferrer">
             <GithubIcon />
           </a>
         </Button>

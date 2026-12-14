@@ -38,7 +38,7 @@ export function createModel(p: AiProvider, modelId: string): LanguageModel {
     case "anthropic":
       return createAnthropic({ apiKey, baseURL, fetch })(modelId);
     case "openrouter":
-      return createOpenRouter({ apiKey, baseURL, appName: "openRSS", fetch })(modelId);
+      return createOpenRouter({ apiKey, baseURL, appName: "Moranduba RSS", fetch })(modelId);
     case "openai_compatible":
       if (!baseURL) throw new AiNotConfiguredError("providerNeedsBaseUrl", { name: p.name });
       return createOpenAICompatible({ name: "openai-compatible", baseURL, apiKey, fetch })(modelId);

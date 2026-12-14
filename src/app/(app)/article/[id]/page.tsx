@@ -7,7 +7,7 @@ import { requireUser } from "@/lib/session";
 import { StandaloneReader } from "./standalone-reader";
 
 /** Enviado por public/sw.js ao guardar artigos para ler offline. */
-const OFFLINE_SYNC_HEADER = "x-openrss-offline-sync";
+const OFFLINE_SYNC_HEADER = "x-moranduba-offline-sync";
 
 export default async function ArticlePage({ params }: PageProps<"/article/[id]">) {
   const { id } = await params;

@@ -1,8 +1,8 @@
-Lancei o openRSS — um leitor de RSS self-hosted com IA integrada
+Lancei o Moranduba RSS — um leitor de RSS self-hosted com IA integrada
 
-Depois de meses usando (e me frustrando com) leitores de feed genéricos, decidi construir o meu. O resultado é o openRSS: um leitor de RSS open source, rápido e com IA integrada no fluxo de leitura, não como um recurso isolado colado por cima.
+Depois de meses usando (e me frustrando com) leitores de feed genéricos, decidi construir o meu. O resultado é o Moranduba RSS: um leitor de RSS open source, rápido e com IA integrada no fluxo de leitura, não como um recurso isolado colado por cima.
 
-Repositório: https://github.com/CariSoftwareBR/openRSS
+Repositório: https://github.com/CariSoftwareBR/moranduba-rss
 
 Por que mais um leitor de RSS?
 
@@ -10,7 +10,7 @@ RSS nunca morreu. O que faltava era um leitor que tratasse IA como parte do prod
 
 Integrações de IA
 
-O openRSS se conecta a praticamente qualquer provedor do mercado: OpenAI, Anthropic, OpenRouter, ou qualquer API compatível com OpenAI, incluindo modelos locais via Ollama, LM Studio ou vLLM para quem quer zero dependência de nuvem.
+O Moranduba RSS se conecta a praticamente qualquer provedor do mercado: OpenAI, Anthropic, OpenRouter, ou qualquer API compatível com OpenAI, incluindo modelos locais via Ollama, LM Studio ou vLLM para quem quer zero dependência de nuvem.
 
 E a IA não fica só no "resumir artigo". Ela é usada para:
 
@@ -36,8 +36,8 @@ Stack: Next.js 16, React 19, TypeScript, Tailwind CSS 4, Prisma 7, Better Auth, 
 
 Instalação (Docker):
 
-git clone https://github.com/CariSoftwareBR/openRSS.git
-cd openRSS
+git clone https://github.com/CariSoftwareBR/moranduba-rss.git
+cd moranduba-rss
 docker compose up -d --build
 
 SQLite para instâncias pequenas, PostgreSQL para escalar — a escolha é feita no assistente de instalação.

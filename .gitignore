@@ -41,7 +41,7 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-# openRSS
+# Moranduba RSS
 /data/
 /src/generated/
 /playwright-report/

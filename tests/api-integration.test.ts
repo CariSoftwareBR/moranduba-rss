@@ -4,9 +4,9 @@ import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 // Banco SQLite real: as APIs Fever e Google Reader como um cliente externo as usaria.
-const dataDir = mkdtempSync(join(tmpdir(), "openrss-api-test-"));
+const dataDir = mkdtempSync(join(tmpdir(), "moranduba-api-test-"));
 process.env.DATABASE_PROVIDER = "sqlite";
-process.env.DATABASE_URL = `file:${dataDir}/openrss.db`;
+process.env.DATABASE_URL = `file:${dataDir}/moranduba.db`;
 process.env.APP_SECRET = "test-only-random-secret-value";
 
 const { runMigrations } = await import("@/lib/setup/migrate");

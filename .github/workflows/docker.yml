@@ -31,19 +31,19 @@ jobs:
         with:
           context: .
           load: true
-          tags: openrss:smoke
+          tags: moranduba:smoke
           cache-from: type=gha
           cache-to: type=gha,mode=max
       - name: Start the container and wait for /api/health
         run: |
-          docker run -d --name openrss -p 8285:3000 -e DATABASE_URL=file:/data/openrss.db openrss:smoke
+          docker run -d --name moranduba -p 8285:3000 -e DATABASE_URL=file:/data/moranduba.db moranduba:smoke
           for i in $(seq 1 60); do
             if curl -fsS http://localhost:8285/api/health | tee /tmp/health.json | grep -q '"status":"ok"'; then
               cat /tmp/health.json; exit 0
             fi
             sleep 2
           done
-          docker logs openrss
+          docker logs moranduba
           exit 1
 
   publish:

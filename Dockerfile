@@ -30,7 +30,7 @@ FROM base AS runner
 ENV NODE_ENV=production \
     PORT=3000 \
     HOSTNAME=0.0.0.0 \
-    OPENRSS_DATA_DIR=/data
+    MORANDUBA_DATA_DIR=/data
 
 # upgrade aplica patches de segurança do Debian publicados depois da imagem base.
 RUN apt-get update && apt-get upgrade -y && apt-get install -y --no-install-recommends ca-certificates && rm -rf /var/lib/apt/lists/* \
@@ -42,7 +42,7 @@ COPY --from=builder --chown=node:node /app/node_modules ./node_modules
 COPY --from=builder --chown=node:node /app/prisma ./prisma
 COPY --from=builder --chown=node:node /app/.next ./.next
 COPY --from=builder --chown=node:node /app/public ./public
-COPY --chmod=755 scripts/openrss-entrypoint.sh /usr/local/bin/openrss-entrypoint.sh
+COPY --chmod=755 scripts/moranduba-entrypoint.sh /usr/local/bin/moranduba-entrypoint.sh
 
 # Começa como root só para ajustar o dono de /data; o entrypoint desce para PUID:PGID
 # (padrão 1000:1000, o usuário "node"). Com --user/user:, o app já sobe sem root.
@@ -54,5 +54,5 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=30s \
   CMD node -e "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
 
 # Migrations são aplicadas pelo próprio app na inicialização (src/instrumentation-node.ts).
-ENTRYPOINT ["openrss-entrypoint.sh"]
+ENTRYPOINT ["moranduba-entrypoint.sh"]
 CMD ["node", "node_modules/next/dist/bin/next", "start"]

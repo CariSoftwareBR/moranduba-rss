@@ -21,7 +21,7 @@ type RuntimeEnvironment = {
   APP_SECRET?: string;
   DATABASE_PROVIDER?: string;
   DATABASE_URL?: string;
-  OPENRSS_DATA_DIR?: string;
+  MORANDUBA_DATA_DIR?: string;
 };
 
 const APP_SECRET_PLACEHOLDERS = new Set([
@@ -42,7 +42,7 @@ export class SetupRequiredError extends Error {
 const processEnv = () => process.env as RuntimeEnvironment;
 
 export function readDataDir(env: RuntimeEnvironment = processEnv()) {
-  return env.OPENRSS_DATA_DIR?.trim() || "./data";
+  return env.MORANDUBA_DATA_DIR?.trim() || "./data";
 }
 
 export function configFilePath(dataDir: string) {
@@ -51,7 +51,7 @@ export function configFilePath(dataDir: string) {
 
 /** URL do SQLite derivada da pasta de dados (não é gravada no config.json). */
 export function sqliteUrl(dataDir: string) {
-  return `file:${dataDir.replace(/\\/g, "/").replace(/\/$/, "")}/openrss.db`;
+  return `file:${dataDir.replace(/\\/g, "/").replace(/\/$/, "")}/moranduba.db`;
 }
 
 // ── config.json ──────────────────────────────────────
@@ -180,7 +180,7 @@ export function readAppSecret(
 
   const generated = randomBytes(32).toString("base64url");
   writeStoredConfig(dataDir, { version: 1, ...config, appSecret: generated });
-  console.log(`openRSS: APP_SECRET gerado e salvo em ${configFilePath(dataDir)}.`);
+  console.log(`Moranduba RSS: APP_SECRET gerado e salvo em ${configFilePath(dataDir)}.`);
   return generated;
 }
 
@@ -189,7 +189,7 @@ export function readAppSecret(
  * Impede que qualquer um que alcance a instância antes do dono escolha o banco de dados.
  */
 export function setupToken(env: RuntimeEnvironment = processEnv()) {
-  const digest = createHmac("sha256", readAppSecret(env)).update("openrss:setup-token").digest("hex").slice(0, 16);
+  const digest = createHmac("sha256", readAppSecret(env)).update("moranduba:setup-token").digest("hex").slice(0, 16);
   return digest.match(/.{4}/g)!.join("-");
 }
 

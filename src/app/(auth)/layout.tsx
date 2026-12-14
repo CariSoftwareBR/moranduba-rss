@@ -11,7 +11,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
       </div>
       <div className="flex items-center gap-2 text-lg font-semibold tracking-tight">
         <Rss className="size-5 text-primary" />
-        openRSS
+        Moranduba RSS
       </div>
       <div className="w-full max-w-sm">{children}</div>
     </main>

@@ -1,6 +1,6 @@
 ---
 name: Dark
-description: Tema escuro do openRSS — canvas quase preto, contornos hairline, pílulas translúcidas e rótulos mono em caixa alta.
+description: Tema escuro do Moranduba RSS — canvas quase preto, contornos hairline, pílulas translúcidas e rótulos mono em caixa alta.
 platform: web
 colors:
   primary: "#ffffff"

@@ -65,7 +65,7 @@ describe("webhook formats", () => {
   it("publishes ntfy as JSON on the server root with the topic", () => {
     const req = buildWebhookRequest("https://ntfy.sh/meu-topico", "ntfy", payload);
     expect(req.url).toBe("https://ntfy.sh/");
-    expect(req.body).toMatchObject({ topic: "meu-topico", title: "openRSS · Imperdíveis" });
+    expect(req.body).toMatchObject({ topic: "meu-topico", title: "Moranduba RSS · Imperdíveis" });
   });
 
   it("moves the Telegram chat_id from the query to the body", () => {

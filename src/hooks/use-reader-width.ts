@@ -13,7 +13,7 @@ export const READER_WIDTHS: Record<ReaderWidth, { maxWidth: string; fontSize: st
 
 export const READER_WIDTH_ORDER: ReaderWidth[] = ["narrow", "medium", "wide"];
 
-const KEY = "openrss:reader-width";
+const KEY = "moranduba:reader-width";
 
 function subscribe(callback: () => void) {
   window.addEventListener(KEY, callback);

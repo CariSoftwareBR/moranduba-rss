@@ -7,7 +7,7 @@ set -eu
 if [ "$(id -u)" = "0" ]; then
   PUID="${PUID:-1000}"
   PGID="${PGID:-1000}"
-  DATA_DIR="${OPENRSS_DATA_DIR:-/data}"
+  DATA_DIR="${MORANDUBA_DATA_DIR:-/data}"
 
   mkdir -p "$DATA_DIR" /app/.next/cache
   # Só percorre as pastas quando o dono mudou (primeiro boot ou PUID/PGID novos).

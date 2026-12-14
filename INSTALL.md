@@ -1,8 +1,8 @@
-# Installing openRSS
+# Installing Moranduba RSS
 
 [README](README.md) · [Português](README.pt-BR.md) · [Español](README.es.md)
 
-openRSS runs as **one Docker container** with its data in a Docker volume. The default install uses
+Moranduba RSS runs as **one Docker container** with its data in a Docker volume. The default install uses
 **SQLite** and needs nothing but Git and Docker. PostgreSQL is optional, for instances with more users.
 
 | You need | Version |
@@ -42,11 +42,11 @@ If `docker compose version` fails, install Docker and start it:
 
 ```bash
 set -e
-git clone https://github.com/CariSoftwareBR/openRSS.git
-cd openRSS
+git clone https://github.com/CariSoftwareBR/moranduba-rss.git
+cd moranduba-rss
 
 # Use SQLite in the data volume and skip the setup wizard (kept in .env for future restarts)
-echo "DATABASE_URL=file:/data/openrss.db" > .env
+echo "DATABASE_URL=file:/data/moranduba.db" > .env
 
 docker compose up -d
 
@@ -59,11 +59,11 @@ curl -fsS http://localhost:8285/api/health
 
 ```powershell
 $ErrorActionPreference = 'Stop'
-git clone https://github.com/CariSoftwareBR/openRSS.git
-Set-Location openRSS
+git clone https://github.com/CariSoftwareBR/moranduba-rss.git
+Set-Location moranduba-rss
 
 # Use SQLite in the data volume and skip the setup wizard (kept in .env for future restarts)
-Set-Content -Path .env -Value 'DATABASE_URL=file:/data/openrss.db' -Encoding ascii
+Set-Content -Path .env -Value 'DATABASE_URL=file:/data/moranduba.db' -Encoding ascii
 
 docker compose up -d
 
@@ -87,7 +87,7 @@ Open the registration page and tell the user to create the administrator account
 Then they sign in, add feeds by site URL (or import an OPML file) and, if they want AI, add a provider in
 **Settings → AI → Add** and press **Test**.
 
-Done. The data lives in the Docker volume `openrss-data` (`/data/config.json` and `/data/openrss.db`).
+Done. The data lives in the Docker volume `moranduba-data` (`/data/config.json` and `/data/moranduba.db`).
 
 ---
 
@@ -95,11 +95,11 @@ Done. The data lives in the Docker volume `openrss-data` (`/data/config.json` an
 
 ### Setup wizard
 
-Leave out the `.env` line from step 2 and openRSS asks which database to use on the first visit:
+Leave out the `.env` line from step 2 and Moranduba RSS asks which database to use on the first visit:
 
 ```bash
 docker compose up -d
-docker compose logs openrss | grep -i token
+docker compose logs moranduba | grep -i token
 ```
 
 Open **http://localhost:8285/setup**, paste the token from the log, choose **SQLite** or **PostgreSQL**, then
@@ -107,7 +107,7 @@ create the admin account at `/register`.
 
 ### PostgreSQL
 
-`docker-compose.postgres.yml` runs openRSS with a bundled PostgreSQL 17. `DATABASE_URL` is set for you, so
+`docker-compose.postgres.yml` runs Moranduba RSS with a bundled PostgreSQL 17. `DATABASE_URL` is set for you, so
 there is no wizard. `POSTGRES_PASSWORD` has no default — Compose refuses to start without it.
 
 ```bash
@@ -126,13 +126,13 @@ Keep the `.env` file: it holds the database password for future restarts.
 
 ### Image tag and local build
 
-`docker-compose.yml` uses the published image `ghcr.io/carisoftwarebr/openrss:latest`, which follows the
+`docker-compose.yml` uses the published image `ghcr.io/carisoftwarebr/moranduba-rss:latest`, which follows the
 `main` branch and is rebuilt every week with Node/Debian security patches. To stay on a release line, set
-`OPENRSS_IMAGE_TAG` in `.env` (for example `0.1`, or `0.1.3` to pin one version); automatic updates follow
+`MORANDUBA_IMAGE_TAG` in `.env` (for example `0.1`, or `0.1.3` to pin one version); automatic updates follow
 the tag you choose.
 
-To run your own build instead: `docker build -t ghcr.io/carisoftwarebr/openrss:local .`, set
-`OPENRSS_IMAGE_TAG=local`, remove the `watchtower` service and start with `docker compose up -d --pull never`.
+To run your own build instead: `docker build -t ghcr.io/carisoftwarebr/moranduba-rss:local .`, set
+`MORANDUBA_IMAGE_TAG=local`, remove the `watchtower` service and start with `docker compose up -d --pull never`.
 
 The image runs on `linux/amd64` and `linux/arm64`. When `/data` is a bind mount owned by another user
 (Unraid, CasaOS, TrueNAS), set `PUID` and `PGID` to that owner (Unraid: `99` and `100`): the container
@@ -144,7 +144,7 @@ and CasaOS are in [`deploy/`](deploy/).
 Node.js 22.12+ and npm 10+:
 
 ```bash
-git clone https://github.com/CariSoftwareBR/openRSS.git && cd openRSS
+git clone https://github.com/CariSoftwareBR/moranduba-rss.git && cd moranduba-rss
 cp .env.example .env
 npm ci
 npm run dev
@@ -158,13 +158,13 @@ The dev server runs on http://localhost:3000. See the [developer guide](docs/DEV
 
 **Automatic.** `docker-compose.yml` includes [Watchtower](https://github.com/nicholas-fedor/watchtower),
 which checks for a new image every day at 4:00 (`TZ`, default `America/Sao_Paulo`), downloads it and
-restarts openRSS. Migrations run on start and the data in the `openrss-data` volume is kept. Watchtower
-only touches containers labelled with the `openrss` scope, never the other containers on the server.
+restarts Moranduba RSS. Migrations run on start and the data in the `moranduba-data` volume is kept. Watchtower
+only touches containers labelled with the `moranduba` scope, never the other containers on the server.
 
 | Variable | Default | Description |
 |---|---|---|
-| `OPENRSS_AUTO_UPDATE_SCHEDULE` | `0 0 4 * * *` | When to check, as cron with seconds |
-| `OPENRSS_UPDATE_WEBHOOK_TOKEN` | `openrss-update` | Secret shared by openRSS and Watchtower (only reachable inside the compose network) |
+| `MORANDUBA_AUTO_UPDATE_SCHEDULE` | `0 0 4 * * *` | When to check, as cron with seconds |
+| `MORANDUBA_UPDATE_WEBHOOK_TOKEN` | `moranduba-update` | Secret shared by Moranduba RSS and Watchtower (only reachable inside the compose network) |
 | `TZ` | `America/Sao_Paulo` | Time zone for the schedule |
 
 To turn automatic updates off, remove the `watchtower` service. To update by hand:
@@ -175,17 +175,17 @@ docker compose pull && docker compose up -d
 
 ### New-version notice and "Update now"
 
-Admins see a notice in the sidebar when a new release is published, with the release notes. openRSS checks GitHub at most every 12 hours, in the background; set `OPENRSS_UPDATE_CHECK=false` to turn it off. You can also check by hand in **Settings → Admin → Version**.
+Admins see a notice in the sidebar when a new release is published, with the release notes. Moranduba RSS checks GitHub at most every 12 hours, in the background; set `MORANDUBA_UPDATE_CHECK=false` to turn it off. You can also check by hand in **Settings → Admin → Version**.
 
-The **Update now** button asks Watchtower to update right away (`OPENRSS_UPDATE_WEBHOOK_URL`, already set in
+The **Update now** button asks Watchtower to update right away (`MORANDUBA_UPDATE_WEBHOOK_URL`, already set in
 `docker-compose.yml`). Without a webhook, the notice shows the command to run. On Umbrel, CasaOS and Unraid,
 update from the app store.
 
 ### Dokploy, Portainer, Coolify
 
 Create a **Docker Compose** service, paste `docker-compose.yml` as is and set the environment variables
-(at least `BETTER_AUTH_URL=https://your-domain` and `DATABASE_URL=file:/data/openrss.db`). Point the domain
-to the `openrss` service, port `3000`.
+(at least `BETTER_AUTH_URL=https://your-domain` and `DATABASE_URL=file:/data/moranduba.db`). Point the domain
+to the `moranduba` service, port `3000`.
 
 ---
 
@@ -201,7 +201,7 @@ to `docker-compose.yml` and run `docker compose up -d` again.
 
 | Variable | Default | Description |
 |---|---|---|
-| `OPENRSS_DATA_DIR` | `/data` (Docker) · `./data` (dev) | Folder with `config.json` and the SQLite database |
+| `MORANDUBA_DATA_DIR` | `/data` (Docker) · `./data` (dev) | Folder with `config.json` and the SQLite database |
 | `APP_SECRET` | generated on 1st boot | Min. 16 chars; protects sessions and encrypts AI keys |
 | `BETTER_AUTH_URL` | `http://localhost:8285` (Docker) | Public app URL — set it when the app is served from another address |
 | `DATABASE_URL` | — | Set to skip the wizard (`file:...` or `postgresql://...`) |
@@ -209,10 +209,10 @@ to `docker-compose.yml` and run `docker compose up -d` again.
 | `ALLOW_PRIVATE_FEEDS` | `false` | Allow feeds on private/localhost IPs (e.g. RSS-Bridge) |
 | `ALLOW_PRIVATE_WEBHOOKS` | `false` | Allow rule notifications to private/localhost IPs (e.g. ntfy on your LAN) |
 | `DISABLE_SCHEDULER` | `false` | Disable the internal scheduler |
-| `OPENRSS_SQLITE_BACKUP` | `false` | Weekly compact copy of the SQLite database in `<data>/backups` (keeps the last 3) |
-| `OPENRSS_UPDATE_CHECK` | `true` | New-version notice for admins (checks GitHub releases every 12 h) |
-| `OPENRSS_UPDATE_WEBHOOK_URL` | — | Webhook called by **Update now** (e.g. Watchtower `/v1/update`) |
-| `OPENRSS_UPDATE_WEBHOOK_TOKEN` | — | Sent as `Authorization: Bearer <token>` to the webhook |
+| `MORANDUBA_SQLITE_BACKUP` | `false` | Weekly compact copy of the SQLite database in `<data>/backups` (keeps the last 3) |
+| `MORANDUBA_UPDATE_CHECK` | `true` | New-version notice for admins (checks GitHub releases every 12 h) |
+| `MORANDUBA_UPDATE_WEBHOOK_URL` | — | Webhook called by **Update now** (e.g. Watchtower `/v1/update`) |
+| `MORANDUBA_UPDATE_WEBHOOK_TOKEN` | — | Sent as `Authorization: Bearer <token>` to the webhook |
 
 </details>
 
@@ -242,7 +242,7 @@ to `docker-compose.yml` and run `docker compose up -d` again.
 |---|---|---|
 | `SMTP_HOST` / `SMTP_PORT` | — / `587` | Mail server for password resets and the email digest (port 465 = implicit TLS) |
 | `SMTP_USER` / `SMTP_PASSWORD` | — | SMTP credentials (optional) |
-| `SMTP_FROM` | `SMTP_USER` | Sender, e.g. `openRSS <noreply@example.com>` |
+| `SMTP_FROM` | `SMTP_USER` | Sender, e.g. `Moranduba RSS <noreply@example.com>` |
 
 </details>
 
@@ -261,7 +261,7 @@ Providers are added in the app, not through variables: **Settings → AI → Add
 | OpenRouter | optional | `anthropic/claude-sonnet-5` |
 | OpenAI-compatible | **required** — Ollama, LM Studio, vLLM… | `llama3.2` |
 
-With Ollama or LM Studio on the host and openRSS in Docker, use `http://host.docker.internal:11434/v1`
+With Ollama or LM Studio on the host and Moranduba RSS in Docker, use `http://host.docker.internal:11434/v1`
 (Ollama) or `http://host.docker.internal:1234/v1` (LM Studio).
 
 </details>
@@ -272,8 +272,8 @@ With Ollama or LM Studio on the host and openRSS in Docker, use `http://host.doc
 
 | Problem | Action |
 |---|---|
-| Container won't start | `docker compose logs -f openrss` |
-| Port 8285 is already in use | Set `OPENRSS_PORT` in `.env` (e.g. `8286`) and `BETTER_AUTH_URL` to match |
+| Container won't start | `docker compose logs -f moranduba` |
+| Port 8285 is already in use | Set `MORANDUBA_PORT` in `.env` (e.g. `8286`) and `BETTER_AUTH_URL` to match |
 | `/setup` wizard doesn't appear | Expected when `DATABASE_URL` is set or the database is already configured in `config.json` |
 | `/register` says registration is closed | An admin already exists — sign in at `/login`, or ask the admin to create your account |
 | Local feeds (RSS-Bridge) don't work | Set `ALLOW_PRIVATE_FEEDS=true` |

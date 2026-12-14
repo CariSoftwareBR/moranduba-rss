@@ -24,7 +24,7 @@ async function probeEmbedding(input: { providerId: string; model: string }): Pro
   if (!provider || !EMBEDDING_PROVIDER_TYPES.includes(provider.type as ProviderType)) return { ok: false, error: t("providerInvalid") };
 
   try {
-    const { embedding } = await embed({ model: createEmbeddingModel(provider, model.data), value: "openRSS", maxRetries: 0 });
+    const { embedding } = await embed({ model: createEmbeddingModel(provider, model.data), value: "Moranduba RSS", maxRetries: 0 });
     if (!embedding.length) throw new Error(t("emptyVector"));
     return { ok: true, providerId: provider.id, model: model.data, dimensions: embedding.length };
   } catch (err) {
