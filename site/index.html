@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Moranduba RSS: a self-hosted RSS reader with the AI you choose</title>
+<meta name="description" content="Open source RSS reader that runs on your own server. It groups repeated stories, scores each article for you and summarizes what is worth reading.">
+<meta name="theme-color" content="#0c2239">
+<link rel="canonical" href="https://carisoftwarebr.github.io/moranduba-rss/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Moranduba RSS">
+<meta property="og:description" content="Hundreds of headlines go in. The few worth your morning come out. Open source, self-hosted, with the AI you choose.">
+<meta property="og:url" content="https://carisoftwarebr.github.io/moranduba-rss/">
+<meta property="og:image" content="https://carisoftwarebr.github.io/moranduba-rss/img/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="img/icon.png">
+<link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@500..900&family=Geist:wght@400..600&display=swap">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<a class="skip" href="#main" data-i18n="skip">Skip to content</a>
+
+<section class="hero" id="top">
+  <canvas class="hero-canvas" aria-hidden="true"></canvas>
+  <header class="bar wrap">
+    <a class="brand" href="#top">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1.6"/></svg>
+      Moranduba RSS
+    </a>
+    <nav aria-label="Main">
+      <a href="#how" data-i18n="nav.how">How it works</a>
+      <a href="#name" data-i18n="nav.name">The name</a>
+      <a href="#install" data-i18n="nav.install">Install</a>
+    </nav>
+    <div class="langs" role="group" aria-label="Language">
+      <button type="button" data-lang="en" lang="en" aria-label="English">en</button>
+      <button type="button" data-lang="pt" lang="pt-BR" aria-label="Português">pt</button>
+      <button type="button" data-lang="es" lang="es" aria-label="Español">es</button>
+    </div>
+  </header>
+  <div class="word-slot" aria-hidden="true"></div>
+  <div class="hero-copy wrap" id="main">
+    <h1 data-i18n="hero.title">Hundreds of headlines go in. The few worth your morning come out.</h1>
+    <div>
+      <p data-i18n="hero.text">Moranduba RSS is an open source feed reader that runs on your own server, with the AI you choose. The name means “news” in Old Tupi.</p>
+      <div class="actions">
+        <a class="btn btn-fill" href="#install" data-i18n="hero.install">Install</a>
+        <a class="btn btn-line" href="https://github.com/CariSoftwareBR/moranduba-rss" data-i18n="hero.code">View the code on GitHub</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<main>
+<section class="sift" id="how" data-step="0">
+  <div class="sift-stage">
+    <div class="wrap sift-grid">
+      <div class="sift-text">
+        <div class="sift-step"><h2 data-i18n="sift.0.t">Everything arrives at once</h2><p data-i18n="sift.0.p">You follow the sites you like, and each one publishes on its own schedule. By morning there is a pile.</p></div>
+        <div class="sift-step"><h2 data-i18n="sift.1.t">Repeated stories become one</h2><p data-i18n="sift.1.p">When several sites cover the same news, you see it once, with a count of the other sources. Reading one marks the rest.</p></div>
+        <div class="sift-step"><h2 data-i18n="sift.2.t">Each article gets a score</h2><p data-i18n="sift.2.p">You tell it what interests you. The AI scores every new article from 0 to 100 and puts the list in that order.</p></div>
+        <div class="sift-step"><h2 data-i18n="sift.3.t">The rest can wait</h2><p data-i18n="sift.3.p">Today shows what matters, already summarized. Nothing is deleted: the full list is still there when you want it.</p></div>
+        <div class="sift-dots" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+      </div>
+      <ol class="sift-list" aria-hidden="true"></ol>
+    </div>
+  </div>
+</section>
+
+<section class="app wrap" aria-labelledby="app-t">
+  <h2 id="app-t" data-i18n="app.title">Four ways through your feeds</h2>
+  <div class="app-grid">
+    <div class="tabs" role="tablist" aria-labelledby="app-t">
+      <button role="tab" id="tab-reader" aria-controls="shot" data-shot="reader" aria-selected="true"><b data-i18n="app.reader.t">Read</b><span data-i18n="app.reader.p">The full article, clean, with a summary on top. Translate it, listen to it or ask a question about it.</span></button>
+      <button role="tab" id="tab-today" aria-controls="shot" data-shot="today" aria-selected="false" tabindex="-1"><b data-i18n="app.today.t">Today</b><span data-i18n="app.today.p">Unread articles in order of what matters to you, with the reason for each score.</span></button>
+      <button role="tab" id="tab-chat" aria-controls="shot" data-shot="chat" aria-selected="false" tabindex="-1"><b data-i18n="app.chat.t">Chat</b><span data-i18n="app.chat.p">Ask anything. The AI searches your feeds, reads the articles and answers with links.</span></button>
+      <button role="tab" id="tab-digest" aria-controls="shot" data-shot="digest" aria-selected="false" tabindex="-1"><b data-i18n="app.digest.t">Digest</b><span data-i18n="app.digest.p">Your day on one page, grouped by topic. Open it in the app or get it by email.</span></button>
+    </div>
+    <div class="shot" id="shot" role="tabpanel" aria-labelledby="tab-reader"><img src="img/reader-en.webp" width="1074" height="669" alt=""></div>
+  </div>
+</section>
+
+<section class="keys wrap" aria-labelledby="keys-t">
+  <div class="keys-text">
+    <h2 id="keys-t" data-i18n="keys.title">Try it: press J</h2>
+    <p data-i18n="keys.text">These are the app’s real shortcuts, and they work right here. No keyboard? Tap the keys.</p>
+    <div class="keypad">
+      <button type="button" data-key="j"><kbd>J</kbd><span data-i18n="keys.j">next</span></button>
+      <button type="button" data-key="k"><kbd>K</kbd><span data-i18n="keys.k">previous</span></button>
+      <button type="button" data-key="o"><kbd>O</kbd><span data-i18n="keys.o">open</span></button>
+      <button type="button" data-key="m"><kbd>M</kbd><span data-i18n="keys.m">mark read</span></button>
+      <button type="button" data-key="s"><kbd>S</kbd><span data-i18n="keys.s">save</span></button>
+    </div>
+  </div>
+  <ul class="keys-list"></ul>
+  <p class="sr" aria-live="polite" id="keys-live"></p>
+</section>
+
+<section class="ai wrap" aria-labelledby="ai-t">
+  <div>
+    <h2 id="ai-t" data-i18n="ai.title">Use a cloud model, or keep it all at home</h2>
+    <div class="switch" role="group" aria-labelledby="ai-t">
+      <button type="button" data-where="cloud" aria-pressed="true" data-i18n="ai.cloud">In the cloud</button>
+      <button type="button" data-where="home" aria-pressed="false" data-i18n="ai.home">On my machine</button>
+    </div>
+    <p class="ai-note" data-note="cloud" data-i18n="ai.cloud.p">Articles go only to the provider you pick. API keys are stored encrypted with AES-256-GCM, and each person can use their own.</p>
+    <p class="ai-note" data-note="home" data-i18n="ai.home.p" hidden>Point it at a model running on your own computer, and article text never goes to an outside AI service.</p>
+  </div>
+  <ul class="providers" data-where="cloud">
+    <li data-in="cloud">OpenAI</li><li data-in="home">Ollama</li><li data-in="cloud">Anthropic</li><li data-in="home">LM Studio</li><li data-in="cloud">OpenRouter</li><li data-in="home">vLLM</li>
+  </ul>
+</section>
+
+<section class="more wrap" aria-labelledby="more-t">
+  <h2 id="more-t" data-i18n="more.title">Also in the box</h2>
+  <dl>
+    <div><dt data-i18n="more.1.t">Bring your feeds</dt><dd data-i18n="more.1.p">Import an OPML file from your current reader, or paste a site’s address and the feed is found for you.</dd></div>
+    <div><dt data-i18n="more.2.t">Keep your favorite app</dt><dd data-i18n="more.2.p">Reeder, NetNewsWire, ReadYou, FluentReader and Unread connect through the Google Reader and Fever APIs.</dd></div>
+    <div><dt data-i18n="more.3.t">Set rules once</dt><dd data-i18n="more.3.p">Save, highlight, mark as read or send an alert to ntfy, Discord, Slack or Telegram, by title, author or score.</dd></div>
+    <div><dt data-i18n="more.4.t">Read offline</dt><dd data-i18n="more.4.p">Install it on your phone or computer and keep reading without a connection.</dd></div>
+    <div><dt data-i18n="more.5.t">Share the server</dt><dd data-i18n="more.5.p">Each person has their own account and feeds. Sign in with a password or through Authentik, Authelia or Keycloak.</dd></div>
+    <div><dt data-i18n="more.6.t">Clean up</dt><dd data-i18n="more.6.p">See which feeds are failing, silent or never read, and remove them together.</dd></div>
+  </dl>
+</section>
+
+<section class="name" id="name" aria-labelledby="name-t">
+  <div class="wrap name-grid">
+    <div class="name-text">
+      <h2 id="name-t" data-i18n="name.title">Brazil had a word for this long before RSS</h2>
+      <p data-i18n="name.p1">Moranduba (mo-ran-DU-ba) is Old Tupi for news: a story worth passing on. In the 1640s it appears as moramduba in letters written in Tupi by the Potiguara leader Diogo Camarão.</p>
+      <p data-i18n="name.p2">Its relatives are still spoken. Marandu in Guarani and morandu in Nheengatu, a living language on the Rio Negro, also mean news. The storytelling group Morandubetá took its name from it: many stories.</p>
+    </div>
+    <svg class="arcs" viewBox="0 0 720 720" aria-hidden="true">
+      <defs>
+        <path id="a1" d="M40 432A248 248 0 0 1 288 680"/><path id="a2" d="M40 256A424 424 0 0 1 464 680"/><path id="a3" d="M40 80A600 600 0 0 1 640 680"/>
+        <path id="t1" d="M40 442A238 238 0 0 1 278 680"/><path id="t2" d="M40 266A414 414 0 0 1 454 680"/><path id="t3" d="M40 90A590 590 0 0 1 630 680"/>
+      </defs>
+      <circle cx="92" cy="628" r="66"/>
+      <use href="#a1"/><use href="#a2"/><use href="#a3"/>
+      <text><textPath href="#t1" startOffset="50%" data-i18n="arc.1">moramduba, 1640s</textPath></text>
+      <text><textPath href="#t2" startOffset="50%" data-i18n="arc.2">marandu, Guarani; morandu, Nheengatu</textPath></text>
+      <text><textPath href="#t3" startOffset="50%" data-i18n="arc.3">Morandubetá, moranduba + etá: many stories</textPath></text>
+    </svg>
+  </div>
+</section>
+
+<section class="install" id="install" aria-labelledby="install-t">
+  <div class="wrap">
+    <h2 id="install-t" data-i18n="install.title">Install it with one sentence</h2>
+    <p class="install-lead" data-i18n="install.text">Paste this into Claude Code, Codex, Cursor or another AI agent. It checks Docker, starts the container and hands you the browser to create your account.</p>
+    <div class="sentence">
+      <p id="sentence" data-i18n="install.sentence">Install Moranduba RSS: https://github.com/CariSoftwareBR/moranduba-rss</p>
+      <button type="button" class="btn btn-fill" data-copy="sentence" data-i18n="copy">Copy</button>
+    </div>
+    <div class="manual">
+      <div>
+        <h3 data-i18n="install.manual">Or type it yourself</h3>
+        <p data-i18n="install.after">You need Docker. When it is up, open localhost:8285/setup, paste the token from the log and create the admin account.</p>
+        <p><a href="https://github.com/CariSoftwareBR/moranduba-rss/blob/main/INSTALL.md" data-i18n="install.guide">Read the install guide</a></p>
+      </div>
+      <div class="cmd">
+<pre id="cmds" tabindex="0">git clone https://github.com/CariSoftwareBR/moranduba-rss.git
+cd moranduba-rss
+docker compose up -d --build
+docker compose logs moranduba | grep -i token</pre>
+        <button type="button" class="btn btn-line" data-copy="cmds" data-i18n="copy">Copy</button>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer class="wrap foot">
+  <p data-i18n="foot.by">Made in Brazil by CariSoftwareBR. Free under the Apache 2.0 license.</p>
+  <nav aria-label="Footer">
+    <a href="https://github.com/CariSoftwareBR/moranduba-rss">GitHub</a>
+    <a href="https://github.com/CariSoftwareBR/moranduba-rss/issues" data-i18n="foot.issues">Report a problem</a>
+    <a href="https://buymeacoffee.com/pcarinhena" data-i18n="foot.coffee">Buy me a coffee</a>
+  </nav>
+</footer>
+<script src="i18n.js"></script>
+<script src="main.js"></script>
+</body>
+</html>
