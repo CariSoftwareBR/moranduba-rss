@@ -23,7 +23,6 @@ export function VersionSection({ version, checkEnabled, initial }: { version: st
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-sm">{t("currentVersion", { version })}</p>
           <Button
-            size="sm"
             disabled={pending}
             onClick={() =>
               start(async () => {

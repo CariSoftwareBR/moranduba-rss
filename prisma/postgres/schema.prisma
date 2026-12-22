@@ -173,6 +173,8 @@ model Article {
 
   @@unique([feedId, guid])
   @@index([feedId, publishedAt])
+  // Contagem de não lidos por feed: responde só pelo índice, sem abrir as linhas (que têm o HTML).
+  @@index([feedId, id])
   @@index([publishedAt])
   @@index([storyId])
   @@map("article")

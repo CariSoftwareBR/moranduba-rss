@@ -52,7 +52,7 @@ function Bookmarklet({ saveUrl, label }: { saveUrl: string; label: string }) {
     <a
       ref={ref}
       onClick={(e) => e.preventDefault()}
-      className="inline-flex h-8 cursor-grab items-center gap-1.5 self-start rounded-control border border-border px-3 text-sm font-medium hover:bg-accent"
+      className="inline-flex h-9 cursor-grab items-center gap-1.5 self-start rounded-control border border-border px-3 text-sm font-medium hover:bg-accent"
     >
       <BookmarkPlus className="size-4" /> {label}
     </a>
@@ -135,7 +135,7 @@ export function AppsSettings({
               </div>
             )}
 
-            <div className="divide-y divide-border">
+            <div className="divide-y divide-border/60">
               {tokens.length === 0 && <p className="py-2 text-sm text-muted-foreground">{t("empty")}</p>}
               {tokens.map((token) => (
                 <div key={token.id} className="flex items-center gap-3 py-2.5">
@@ -149,7 +149,6 @@ export function AppsSettings({
                   </div>
                   <Button
                     variant="ghost"
-                    size="sm"
                     onClick={() => {
                       if (!window.confirm(t("revokeConfirm", { name: token.name }))) return;
                       start(async () => {

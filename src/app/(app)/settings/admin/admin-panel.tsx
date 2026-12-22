@@ -77,7 +77,7 @@ export function AdminPanel({
 
       <div {...segmentedPanelProps("admin", "users", section)}>
         <section className="flex flex-col gap-3">
-          <Card className="divide-y divide-border p-0">
+          <Card className="divide-y divide-border/60 p-0">
             {users.map((u) => (
               <div key={u.id} className="flex flex-wrap items-center gap-2 px-4 py-3">
                 <div className="min-w-0 flex-1">
@@ -87,7 +87,6 @@ export function AdminPanel({
                   </p>
                 </div>
                 <Combobox
-                  size="sm"
                   className="w-36"
                   aria-label={t("role")}
                   value={u.role}
@@ -102,7 +101,7 @@ export function AdminPanel({
                 />
                 <Button
                   variant="ghost"
-                  size="icon-sm"
+                  size="icon"
                   aria-label={t("deleteUser")}
                   disabled={u.id === currentUserId || pending}
                   onClick={() => {
@@ -153,8 +152,8 @@ export function AdminPanel({
                     onValueChange={(role) => setNewUser({ ...newUser, role: role as "user" | "admin" })}
                   />
                 </Field>
-                <div className="sm:col-span-2">
-                  <Button type="submit" disabled={pending}>
+                <div className="flex justify-end sm:col-span-2">
+                  <Button type="submit" variant="primary" size="lg" disabled={pending}>
                     <UserPlus /> {t("createUser")}
                   </Button>
                 </div>
@@ -194,8 +193,8 @@ export function AdminPanel({
               />
             </Field>
           </Card>
-          <div>
-            <Button type="submit" variant="primary" disabled={pending}>
+          <div className="flex justify-end">
+            <Button type="submit" variant="primary" size="lg" disabled={pending}>
               {t("save")}
             </Button>
           </div>

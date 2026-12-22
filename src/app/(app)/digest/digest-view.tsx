@@ -60,7 +60,7 @@ export function DigestView({
           {current && <p className="text-xs text-muted-foreground">{formatTime(current.createdAt, locale, timezone)}</p>}
         </div>
         <Button variant="primary" disabled={!providersAvailable || pending} onClick={generate}>
-          <Sparkles className={cn("text-ai", pending && "animate-[ai-twinkle_1.6s_ease-in-out_infinite]")} />
+          <Sparkles className={cn(pending && "animate-[ai-twinkle_1.6s_ease-in-out_infinite]")} />
           {pending ? t("generating") : t("generateNow")}
         </Button>
       </header>

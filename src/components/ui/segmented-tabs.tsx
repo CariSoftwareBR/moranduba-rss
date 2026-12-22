@@ -53,13 +53,13 @@ export function SegmentedTabs<T extends string>({
       role="tablist"
       aria-label={label}
       onKeyDown={onKeyDown}
-      className={cn("relative flex max-w-full gap-0.5 overflow-x-auto rounded-control bg-muted p-1", className)}
+      className={cn("relative flex max-w-full gap-0.5 overflow-x-auto rounded-control bg-muted p-1 shadow-well", className)}
     >
       <span
         ref={indicatorRef}
         aria-hidden
         className={cn(
-          "absolute inset-y-1 left-0 rounded-[calc(var(--radius-control)-2px)] bg-surface shadow-control ring-1 ring-border dark:bg-white/10 dark:ring-white/10",
+          "absolute inset-y-1 left-0 rounded-[calc(var(--radius-control)-2px)] bg-surface sheen shadow-control ring-1 ring-border dark:bg-white/10 dark:ring-white/10",
           animate && "transition-[translate,width] duration-[380ms] ease-[var(--motion-out)]",
           !box && "opacity-0",
         )}

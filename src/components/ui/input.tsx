@@ -2,7 +2,7 @@ import { cloneElement, isValidElement, useId } from "react";
 import { cn } from "@/lib/utils";
 
 const fieldBase =
-  "w-full rounded-input border border-input bg-background px-3 text-sm text-foreground shadow-control outline-none transition-colors duration-200 placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/20 disabled:opacity-50 dark:bg-secondary";
+  "w-full rounded-input border border-input bg-background px-3 text-sm text-foreground shadow-well outline-none transition-colors duration-200 placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/20 disabled:opacity-50 dark:bg-secondary";
 
 export function Input({ className, ...props }: React.ComponentProps<"input">) {
   return <input className={cn(fieldBase, "h-9", className)} {...props} />;
@@ -43,7 +43,7 @@ export function Field({
 export function Card({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
-      className={cn("rounded-card border border-border bg-surface p-5 text-surface-foreground shadow-card", className)}
+      className={cn("rounded-card border border-border bg-surface p-5 text-surface-foreground sheen shadow-row", className)}
       {...props}
     />
   );
@@ -76,7 +76,7 @@ export function Switch({
       disabled={disabled}
       onClick={() => onCheckedChange(!checked)}
       className={cn(
-        "relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border border-border transition-colors duration-200 disabled:opacity-50",
+        "relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border border-border shadow-well transition-colors duration-200 disabled:opacity-50",
         checked ? "bg-primary" : "bg-muted",
         className,
       )}
@@ -84,7 +84,7 @@ export function Switch({
       {name && <input type="hidden" name={name} value={checked ? "on" : ""} />}
       <span
         className={cn(
-          "block size-3.5 rounded-full bg-background shadow transition-[translate,background-color] duration-300 ease-[var(--motion-spring)] dark:bg-foreground",
+          "block size-3.5 rounded-full bg-background shadow-control transition-[translate,background-color] duration-300 ease-[var(--motion-spring)] dark:bg-foreground",
           checked ? "translate-x-4 dark:bg-background" : "translate-x-0.5",
         )}
       />

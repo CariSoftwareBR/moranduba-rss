@@ -133,7 +133,7 @@ export function AiSettings({
       <section className="flex flex-col gap-3">
         <div className="flex items-center justify-between">
           <h2 className="eyebrow">{t("providers")}</h2>
-          <Button size="sm" onClick={() => setEditing({ scope: "user", type: "openai", enabled: true })}>
+          <Button onClick={() => setEditing({ scope: "user", type: "openai", enabled: true })}>
             <Plus /> {t("add")}
           </Button>
         </div>
@@ -148,7 +148,7 @@ export function AiSettings({
           />
         )}
 
-        <Card className="divide-y divide-border p-0">
+        <Card className="divide-y divide-border/60 p-0">
           {providers.length === 0 && <p className="px-4 py-6 text-sm text-muted-foreground">{t("noProviders")}</p>}
           {providers.map((p) => (
             <div key={p.id} className="flex flex-wrap items-center gap-2 px-4 py-3">
@@ -173,7 +173,6 @@ export function AiSettings({
               </div>
               <Button
                 variant="ghost"
-                size="sm"
                 disabled={busyId === p.id}
                 onClick={async () => {
                   setBusyId(p.id);
@@ -187,12 +186,12 @@ export function AiSettings({
               </Button>
               {p.editable && (
                 <>
-                  <Button variant="ghost" size="icon-sm" aria-label={t("edit")} onClick={() => setEditing(p)}>
+                  <Button variant="ghost" size="icon" aria-label={t("edit")} onClick={() => setEditing(p)}>
                     <Pencil />
                   </Button>
                   <Button
                     variant="ghost"
-                    size="icon-sm"
+                    size="icon"
                     aria-label={t("delete")}
                     onClick={() => {
                       if (!window.confirm(t("deleteConfirm", { name: p.name }))) return;
@@ -290,13 +289,11 @@ export function AiSettings({
               </label>
             )}
           </Card>
-          <div className="flex flex-wrap gap-2">
-            <Button type="submit" variant="primary" disabled={pending}>
-              {t("savePrefs")}
-            </Button>
+          <div className="flex flex-wrap justify-end gap-2">
             {prefs.classifyEnabled && (
               <Button
                 type="button"
+                size="lg"
                 disabled={pending}
                 onClick={() =>
                   start(async () => {
@@ -309,6 +306,9 @@ export function AiSettings({
                 {t("classifyRecent")}
               </Button>
             )}
+            <Button type="submit" variant="primary" size="lg" disabled={pending}>
+              {t("savePrefs")}
+            </Button>
           </div>
         </form>
       </div>
@@ -317,12 +317,12 @@ export function AiSettings({
         <section className="flex flex-col gap-3">
           <div className="flex items-center justify-between">
             <h2 className="eyebrow">{t("ttsProviders")}</h2>
-            <Button size="sm" onClick={() => setEditingTts({ scope: "user", baseUrl: "https://api.openai.com/v1", model: "gpt-4o-mini-tts", voice: "coral", responseFormat: "mp3", enabled: true })}>
+            <Button onClick={() => setEditingTts({ scope: "user", baseUrl: "https://api.openai.com/v1", model: "gpt-4o-mini-tts", voice: "coral", responseFormat: "mp3", enabled: true })}>
               <Plus /> {t("addTts")}
             </Button>
           </div>
           {editingTts && <TtsProviderForm key={editingTts.id ?? "new-tts"} initial={editingTts} aiProviders={providers} isAdmin={isAdmin} onDone={() => setEditingTts(null)} />}
-          <Card className="divide-y divide-border p-0">
+          <Card className="divide-y divide-border/60 p-0">
             {ttsProviders.length === 0 && <p className="px-4 py-6 text-sm text-muted-foreground">{t("noTtsProviders")}</p>}
             {ttsProviders.map((provider) => (
               <div key={provider.id} className="flex flex-wrap items-center gap-2 px-4 py-3">
@@ -337,7 +337,7 @@ export function AiSettings({
                   </p>
                   <p className="truncate font-mono text-[0.6875rem] text-muted-foreground">{provider.model} · {provider.voice} · {provider.responseFormat} · {provider.baseUrl}</p>
                 </div>
-                <Button variant="ghost" size="sm" disabled={busyId === `tts:${provider.id}`} onClick={async () => {
+                <Button variant="ghost" disabled={busyId === `tts:${provider.id}`} onClick={async () => {
                   setBusyId(`tts:${provider.id}`);
                   const res = await testTtsProviderAction(provider.id);
                   setBusyId(null);
@@ -346,8 +346,8 @@ export function AiSettings({
                   {busyId === `tts:${provider.id}` ? <Loader2 className="animate-spin" /> : <Zap />} {t("test")}
                 </Button>
                 {provider.editable && <>
-                  <Button variant="ghost" size="icon-sm" aria-label={t("edit")} onClick={() => setEditingTts(provider)}><Pencil /></Button>
-                  <Button variant="ghost" size="icon-sm" aria-label={t("delete")} onClick={() => {
+                  <Button variant="ghost" size="icon" aria-label={t("edit")} onClick={() => setEditingTts(provider)}><Pencil /></Button>
+                  <Button variant="ghost" size="icon" aria-label={t("delete")} onClick={() => {
                     if (!window.confirm(t("deleteTtsConfirm", { name: provider.name }))) return;
                     start(async () => { const res = await deleteTtsProviderAction(provider.id); if (!res.ok) toast.error(res.error); });
                   }}><Trash2 /></Button>
@@ -367,7 +367,7 @@ export function AiSettings({
               </Field>
               {/* O provedor de áudio faz parte das preferências: salva aqui sem ir até a sub-aba Preferências. */}
               <div className="mt-4 flex justify-end">
-                <Button variant="primary" disabled={pending} onClick={savePrefs}>
+                <Button variant="primary" size="lg" disabled={pending} onClick={savePrefs}>
                   {t("savePrefs")}
                 </Button>
               </div>
@@ -516,7 +516,7 @@ function TtsProviderForm({ initial, aiProviders, isAdmin, onDone }: { initial: P
         <Field label={t("format")}><Combobox searchable={false} value={form.responseFormat} onValueChange={(value) => setForm({ ...form, responseFormat: value })} options={["mp3", "opus", "aac", "flac", "wav", "pcm"].map((value) => ({ value, label: value.toUpperCase() }))} /></Field>
         {isAdmin && !initial.id && <Field label={t("scope")}><Combobox searchable={false} value={form.scope} onValueChange={(value) => setForm({ ...form, scope: value as "user" | "global" })} options={[{ value: "user", label: t("scopeUser") }, { value: "global", label: t("scopeGlobal") }]} /></Field>}
         <label className="flex items-center gap-2 text-sm sm:col-span-2"><Switch checked={form.enabled} onCheckedChange={(enabled) => setForm({ ...form, enabled })} /> {t("enabled")}</label>
-        <div className="flex gap-2 sm:col-span-2"><Button type="submit" variant="primary" disabled={pending}>{pending && <Loader2 className="animate-spin" />} {t("save")}</Button><Button type="button" variant="ghost" onClick={onDone}>{t("cancel")}</Button></div>
+        <div className="flex justify-end gap-2 sm:col-span-2"><Button type="button" variant="ghost" size="lg" onClick={onDone}>{t("cancel")}</Button><Button type="submit" variant="primary" size="lg" disabled={pending}>{pending && <Loader2 className="animate-spin" />} {t("save")}</Button></div>
       </form>
     </Card>
   );
@@ -608,12 +608,12 @@ function ProviderForm({ initial, meta, isAdmin, onDone }: { initial: Partial<Pro
         <label className="flex items-center gap-2 text-sm sm:col-span-2">
           <Switch checked={form.enabled} onCheckedChange={(v) => setForm({ ...form, enabled: v })} /> {t("enabled")}
         </label>
-        <div className="flex gap-2 sm:col-span-2">
-          <Button type="submit" variant="primary" disabled={pending}>
-            {pending && <Loader2 className="animate-spin" />} {t("save")}
-          </Button>
-          <Button type="button" variant="ghost" onClick={onDone}>
+        <div className="flex justify-end gap-2 sm:col-span-2">
+          <Button type="button" variant="ghost" size="lg" onClick={onDone}>
             {t("cancel")}
+          </Button>
+          <Button type="submit" variant="primary" size="lg" disabled={pending}>
+            {pending && <Loader2 className="animate-spin" />} {t("save")}
           </Button>
         </div>
       </form>

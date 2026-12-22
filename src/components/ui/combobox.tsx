@@ -161,7 +161,7 @@ export function Combobox({
           aria-haspopup="listbox"
           aria-label={ariaLabel}
           className={cn(
-            "group flex w-full min-w-0 cursor-pointer items-center gap-2 rounded-input border border-input bg-background px-3 text-left text-sm text-foreground shadow-control outline-none transition-colors duration-200",
+            "group flex w-full min-w-0 cursor-pointer items-center gap-2 rounded-input border border-input bg-surface px-3 text-left text-sm text-foreground sheen shadow-control outline-none transition-colors duration-200",
             "hover:border-ring/40 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/20 disabled:cursor-not-allowed disabled:opacity-50",
             "data-[state=open]:border-ring data-[state=open]:ring-3 data-[state=open]:ring-ring/20 dark:bg-secondary",
             size === "sm" ? "h-8" : "h-9",
@@ -193,7 +193,7 @@ export function Combobox({
           }}
           className={cn(
             "z-50 flex max-h-[min(22rem,var(--radix-popover-content-available-height))] w-[max(var(--radix-popover-trigger-width),14rem)] flex-col overflow-hidden",
-            "rounded-input border border-border bg-surface text-surface-foreground shadow-card dark:shadow-none",
+            "rounded-input border border-border bg-surface text-surface-foreground shadow-card",
             "origin-(--radix-popover-content-transform-origin) data-[state=open]:animate-[combobox-in_180ms_var(--motion-out)] data-[state=closed]:animate-[popover-out_110ms_ease-in_forwards]",
           )}
         >

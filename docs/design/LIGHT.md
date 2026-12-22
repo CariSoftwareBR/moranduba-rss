@@ -3,7 +3,7 @@ name: Light
 description: Tema claro do Moranduba RSS — leitura calma, densidade moderada e um único acento azul-marinho para ação.
 platform: web
 colors:
-  background: "oklch(0.985 0.006 250)"
+  background: "oklch(0.972 0.008 250)"
   foreground: "oklch(0.18 0.018 252)"
   surface: "oklch(1 0.002 250)"
   primary: "oklch(0.36 0.075 251)"
@@ -14,11 +14,11 @@ colors:
   success-soft: "oklch(0.72 0.12 165)"
   info: "oklch(0.62 0.11 220)"
   warning: "oklch(0.72 0.14 75)"
-  muted: "oklch(0.955 0.01 250)"
+  muted: "oklch(0.945 0.011 250)"
   muted-foreground: "oklch(0.48 0.018 252)"
   border: "oklch(0.89 0.014 252)"
   destructive: "oklch(0.577 0.245 27.325)"
-  sidebar: "oklch(0.97 0.009 250)"
+  sidebar: "oklch(0.953 0.012 250)"
 typography:
   body:
     fontFamily: "Geist, system-ui, sans-serif"
@@ -49,7 +49,7 @@ typography:
   mono:
     fontFamily: "Geist Mono, monospace"
 rounded:
-  button: "4px"
+  button: "8px"
   control: "0.375rem"
   sm: "0.45rem"
   md: "0.6rem"
@@ -134,27 +134,32 @@ Uma única família sem serifa (Geist) com Geist Mono para valores técnicos. Hi
 
 ## Elevation
 
-Elevação estrutural e sutil. Bordas e mudanças tonais fazem a maior parte da separação.
+Relevo leve, com a luz vindo sempre de cima: fio claro na borda de cima, clareado sutil (`sheen`) e sombra azulada embaixo.
 
-- **Baixa (`shadow-sm`, preto 5%):** campos, itens de lista em hover.
-- **Média (`shadow-md`, acento 20–30%):** ação primária.
-- **Estrutural (`shadow-xl`, preto 10–15%):** menus, diálogos, painel do leitor flutuante.
+- **Afundado (`shadow-well`):** campos, trilhos de abas e interruptores.
+- **Controle (`shadow-control`):** botões, item ativo do menu, aba escolhida.
+- **Linha (`row-tile`, `shadow-row`):** linhas de lista e destaques, sem traços entre elas; a escolhida afunda.
+- **Cartão (`shadow-raised`):** cartões parados, resumo de IA.
+- **Primária (`shadow-primary`):** ação primária.
+- **Suspenso (`shadow-card`):** hover de cartões, menus, diálogos, manchete da Capa.
 
-**The Resting Surface Rule.** Superfícies em repouso não devem parecer suspensas.
+No hover, cartões da grade e fotos da Capa inclinam 4° (`tilt`), menos com movimento reduzido.
+
+**The Resting Surface Rule.** Superfícies em repouso têm relevo, mas não flutuam; `shadow-card` fica para hover, camadas sobrepostas e a manchete.
 
 ## Components
 
 ### Buttons
-- Cantos `4px`, altura `2rem`. Primary em azul de orientação; Ghost para ações de contexto (marcar lido, salvar, abrir original). Transições de `200ms`; foco com anel de 3 unidades.
+- Cantos `8px`, altura `2.25rem`, igual à dos campos (`2.5rem` em Salvar). Em formulários, as ações ficam à direita e a principal vem por último. Primary em azul de orientação; Ghost para ações de contexto (marcar lido, salvar, abrir original). Transições de `200ms`; foco com anel de 3 unidades.
 
 ### Article list
-- Linhas compactas; não lidos com título em peso 600 e ponto de acento; lidos em `muted-foreground`. Item selecionado recebe fundo `accent` e anel interno discreto.
+- Linhas compactas em plaquinhas com relevo e cantos de `12px` (cartões: `1rem`); não lidos com título em peso 600 e ponto de acento; lidos em `muted-foreground`. Item selecionado recebe fundo `accent` e fica afundado.
 
 ### Reader
-- Superfície `surface`, cantos `1.35rem` quando em painel. Cabeçalho com feed, autor, data e ações; resumo de IA aparece em bloco `secondary` acima do conteúdo, nunca competindo com o texto.
+- Superfície `surface`, cantos `1rem` quando em painel. Cabeçalho com feed, autor, data e ações; resumo de IA aparece em bloco `secondary` acima do conteúdo, nunca competindo com o texto.
 
 ### Inputs
-- Altura `2.25rem`, cantos `1.05rem`, fundo `background`. Foco: borda primária + halo. Erro: cor destrutiva com anel próprio.
+- Altura `2.25rem`, cantos `8px`, fundo `background`. Foco: borda primária + halo. Erro: cor destrutiva com anel próprio.
 
 ### Navigation
 - Sidebar em camada `sidebar`, linhas compactas com contador de não lidos à direita. Em telas menores, abre como painel lateral modal.
@@ -171,7 +176,8 @@ Elevação estrutural e sutil. Bordas e mudanças tonais fazem a maior parte da 
 - Deixar artigos longos respirarem com entrelinha ampla e largura controlada.
 
 ### Don't
-- Gradientes, brilhos ou cartões decorativos por toda a tela.
+- Traços entre barra lateral, lista, leitor e cabeçalhos: separar por tom, sombra e espaço.
+- Gradientes no fundo da página, brilhos coloridos ou cartões decorativos por toda a tela.
 - Gradiente em texto.
 - Acento primário como fundo decorativo em estados inativos.
 - Remover indicadores de foco ou depender só de hover.

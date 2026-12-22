@@ -99,20 +99,9 @@ export function SemanticSearchSettings({
             </Field>
           </div>
         )}
-        <div className="flex flex-wrap items-center gap-2">
-          <Button variant="primary" disabled={busy || !providerId || !model.trim()} onClick={() => save(true)}>
-            {pending && <Loader2 className="animate-spin" />} {current.providerId ? t("update") : t("enable")}
-          </Button>
-          <Button variant="ghost" disabled={busy || !providerId || !model.trim()} onClick={test}>
-            {testing ? <Loader2 className="animate-spin" /> : <Zap />} {t("test")}
-          </Button>
-          {current.providerId && (
-            <Button variant="ghost" disabled={busy} onClick={() => save(false)}>
-              {t("disable")}
-            </Button>
-          )}
+        <div className="flex flex-wrap items-center justify-end gap-2">
           {status && (
-            <span className="ml-auto inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+            <span className="mr-auto inline-flex items-center gap-1.5 text-xs text-muted-foreground">
               <span
                 aria-hidden
                 className={cn("size-1.5 rounded-full", status.indexed >= status.total ? "bg-success" : "animate-pulse bg-ai")}
@@ -120,6 +109,17 @@ export function SemanticSearchSettings({
               {t("status", { indexed: status.indexed, total: status.total })}
             </span>
           )}
+          <Button variant="ghost" size="lg" disabled={busy || !providerId || !model.trim()} onClick={test}>
+            {testing ? <Loader2 className="animate-spin" /> : <Zap />} {t("test")}
+          </Button>
+          {current.providerId && (
+            <Button variant="ghost" size="lg" disabled={busy} onClick={() => save(false)}>
+              {t("disable")}
+            </Button>
+          )}
+          <Button variant="primary" size="lg" disabled={busy || !providerId || !model.trim()} onClick={() => save(true)}>
+            {pending && <Loader2 className="animate-spin" />} {current.providerId ? t("update") : t("enable")}
+          </Button>
         </div>
       </Card>
     </section>
