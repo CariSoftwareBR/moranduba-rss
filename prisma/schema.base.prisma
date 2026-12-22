@@ -149,6 +149,8 @@ model Article {
   contentHtml     String?
   snippet         String?
   imageUrl        String?
+  /// Título e resumo sem acentos e em minúsculas, para a busca (ver src/lib/search-text.ts).
+  searchText      String?
   /// Impressão do título, link e HTML crus. Muda quando o feed republica o item.
   contentHash     String?
   publishedAt     DateTime  @default(now())

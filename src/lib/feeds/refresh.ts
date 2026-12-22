@@ -4,6 +4,7 @@ import { setArticleStates } from "@/lib/article-state";
 import { getAppSettings } from "@/lib/app-settings";
 import { withLock } from "@/lib/jobs/lock";
 import { LocalizedError, serializeError } from "@/lib/localized-error";
+import { articleSearchText } from "@/lib/search-text";
 import { FetchError, privateFeedsAllowed, safeFetch, sameSite } from "./net";
 import { parseFeed, type ParsedFeed } from "./parse";
 import { assignStories } from "./stories";
@@ -53,7 +54,7 @@ export async function ingestItems(feedId: string, items: ParsedFeed["items"], re
     const { hasPublishDate: _hasDate, ...data } = item;
     try {
       // O ref dá ao artigo um id numérico crescente, usado pelas APIs Fever e Google Reader.
-      const article = await db.article.create({ data: { feedId, ...data, ref: { create: {} } }, select: { id: true } });
+      const article = await db.article.create({ data: { feedId, ...data, searchText: articleSearchText(data), ref: { create: {} } }, select: { id: true } });
       created.push(article.id);
     } catch (error) {
       if (!isUniqueConflict(error)) throw error;
@@ -104,7 +105,7 @@ async function backfillContentHashes(feedId: string, rows: ParsedFeed["hashBackf
 async function updateChangedItems(feedId: string, items: ParsedFeed["changed"]) {
   for (const item of items) {
     const { hasPublishDate, guid, publishedAt, ...data } = item;
-    await db.article.updateMany({ where: { feedId, guid }, data });
+    await db.article.updateMany({ where: { feedId, guid }, data: { ...data, searchText: articleSearchText(data) } });
     if (!hasPublishDate) continue;
     await db.article.updateMany({
       where: { feedId, guid, publishedAt: { gt: publishedAt } },

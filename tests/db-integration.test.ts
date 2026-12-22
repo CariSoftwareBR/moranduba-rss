@@ -49,6 +49,8 @@ const { saveLinkAction } = await import("@/app/actions/links");
 const { refreshDueFeeds } = await import("@/lib/feeds/refresh");
 const { getFeedHealth } = await import("@/lib/feeds/health");
 const { POST: askArticle } = await import("@/app/api/ai/ask/route");
+const { POST: summarizeArticle } = await import("@/app/api/ai/summarize/route");
+const { POST: translateArticle } = await import("@/app/api/ai/translate/route");
 const { startFakeOpenAI } = await import("./helpers/fake-openai");
 const { addTagAction, deleteTagAction, removeTagAction, renameTagAction } = await import("@/app/actions/tags");
 const { listTags } = await import("@/lib/tags");
@@ -581,6 +583,43 @@ describe("article Q&A", () => {
   });
 });
 
+describe("stopping an AI answer", () => {
+  const routes = [
+    { name: "summarize", post: summarizeArticle, cached: 1 },
+    { name: "translate", post: translateArticle, cached: 1 },
+    { name: "ask", post: askArticle, cached: 0 },
+  ];
+  it.each(routes)("$name stops the provider and does not cache the partial text", async ({ name, post, cached }) => {
+    const fake = await startFakeOpenAI({ answer: () => "palavra ".repeat(25), chunkDelayMs: 20 });
+    try {
+      await db.aiProvider.create({ data: { userId: null, type: "openai_compatible", name: "slow", baseUrl: fake.baseUrl, defaultModel: "m" } });
+      const feed = await createFeed(`https://stop-${name}.example/feed`, [{ guid: "s" }]);
+      await db.subscription.create({ data: { userId: "alice", feedId: feed.id } });
+      const articleId = feed.articles[0].id;
+      const request = (signal?: AbortSignal) =>
+        new Request(`http://localhost/api/ai/${name}`, { method: "POST", body: JSON.stringify({ articleId, question: "?" }), signal });
+
+      const controller = new AbortController();
+      const res = await post(request(controller.signal));
+      // text/plain ficaria retido no Chrome até juntar cerca de 500 bytes.
+      expect(res.headers.get("content-type")).toBe("text/markdown; charset=utf-8");
+      const reader = res.body!.getReader();
+      expect((await reader.read()).done).toBe(false);
+      controller.abort();
+      await vi.waitFor(() => expect(fake.interrupted()).toBe(1), { timeout: 2000 });
+      while (!(await reader.read().catch(() => ({ done: true }))).done);
+      expect(await db.articleSummary.count({ where: { articleId } })).toBe(0);
+
+      // Sem interrupção, a resposta inteira chega e é guardada.
+      expect((await (await post(request())).text()).trim().split(" ")).toHaveLength(25);
+      await vi.waitFor(async () => expect(await db.articleSummary.count({ where: { articleId } })).toBe(cached));
+      expect(fake.interrupted()).toBe(1);
+    } finally {
+      await fake.close();
+    }
+  });
+});
+
 describe("tags", () => {
   it("tags (and saves) articles, filters Saved by tag and keeps tags per user", async () => {
     await db.tag.deleteMany();
@@ -653,6 +692,11 @@ describe("semantic search", () => {
       const result = await listArticles("alice", { kind: "all" }, { unreadOnly: false, query: "campeonato" });
       expect(result.items.map((i) => i.id)).toEqual([feed.articles[0].id]);
       expect(result.items[0].matchedBySubject).toBe(true);
+
+      // Busca ao digitar: não chama o provedor de embeddings.
+      const calls = fake.requests.length;
+      expect((await listArticles("alice", { kind: "all" }, { unreadOnly: false, query: "campeonato", semantic: false })).items).toEqual([]);
+      expect(fake.requests).toHaveLength(calls);
 
       // Palavra exata continua vindo primeiro, sem marca de "por assunto".
       const exact = await listArticles("alice", { kind: "all" }, { unreadOnly: false, query: "juros" });

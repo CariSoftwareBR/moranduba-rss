@@ -213,7 +213,9 @@
     "empty": {
       "saved": "Nenhum artigo salvo.",
       "allRead": "Tudo lido por aqui. ✓",
-      "none": "Nenhum artigo encontrado."
+      "none": "Nenhum artigo encontrado.",
+      "search": "Nenhum resultado para “{query}”.",
+      "searchUnread": "Nenhum resultado para “{query}” entre os não lidos."
     },
     "refreshFeed": "Atualizar feed",
     "showAll": "Mostrar todos",
@@ -242,6 +244,9 @@
       "wide": "Larga"
     },
     "reader": {
+      "stop": "Parar",
+      "stopSummary": "Parar resumo",
+      "stopTranslation": "Parar tradução",
       "back": "Voltar (Esc)",
       "previous": "Anterior (k)",
       "next": "Próximo (j)",
@@ -280,6 +285,7 @@
       "unsupported": "Seu navegador não consegue reproduzir este áudio."
     },
     "summary": {
+      "stop": "Parar",
       "title": "Resumo da IA",
       "listen": "Ouvir resumo",
       "generatingAudio": "Gerando áudio do resumo…",
@@ -295,6 +301,7 @@
       "copyFailed": "Não foi possível copiar."
     },
     "translate": {
+      "stop": "Parar",
       "title": "Tradução da IA",
       "writing": "Traduzindo…",
       "reading": "Lendo a matéria…",
@@ -328,6 +335,7 @@
     "highlighted": "Destacado por uma regra",
     "moreSources": "{count, plural, one {+# fonte} other {+# fontes}}",
     "qa": {
+      "stop": "Parar",
       "title": "Perguntas sobre este artigo",
       "placeholder": "Pergunte algo sobre o artigo…",
       "send": "Enviar",

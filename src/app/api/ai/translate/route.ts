@@ -8,6 +8,7 @@ import { getUserSettings } from "@/lib/app-settings";
 import { resolveModel } from "@/lib/ai/providers";
 import { sanitizeArticleHtml } from "@/lib/feeds/sanitize";
 import { articleHtml, errorMessage, languageInstruction, languageName } from "@/lib/ai/content";
+import { aiStreamHeaders } from "@/lib/ai/stream";
 import { aiQuotaResponse, allowSharedAiCall } from "@/lib/ai/quota";
 
 const body = z.object({ articleId: z.string(), force: z.boolean().optional() });
@@ -53,13 +54,16 @@ export async function POST(request: Request) {
 
   const result = streamText({
     model: resolved.model,
+    // "Parar" no leitor fecha a requisição: interrompe também a geração no provedor.
+    abortSignal: request.signal,
     instructions: `Você traduz o HTML de artigos de um leitor de RSS para ${languageName(settings.language)}.
 Traduza SOMENTE o texto visível, preservando o sentido e o tom. Mantenha exatamente a mesma estrutura e todas as tags HTML, atributos (href, src, alt, title), links e imagens sem nenhuma alteração — só o texto entre as tags muda de idioma. Não resuma, não comente, não adicione nada que não esteja no HTML original, não inclua a versão original, e responda apenas com o HTML traduzido (sem markdown, sem blocos de código, sem texto antes ou depois).
 ${languageInstruction(settings.language)}`,
     prompt: articleHtml(article),
     maxOutputTokens: 6000,
     onFinish: async ({ text }) => {
-      if (!text.trim()) return;
+      // Texto interrompido pela metade não vai para o cache.
+      if (request.signal.aborted || !text.trim()) return;
       // A saída do modelo pode ter sido induzida pelo artigo: o cache guarda só HTML saneado.
       const content = sanitizeArticleHtml(text, article.url);
       await db.articleSummary.upsert({
@@ -71,12 +75,5 @@ ${languageInstruction(settings.language)}`,
     onError: ({ error }) => console.error("[ai:translate]", errorMessage(error)),
   });
 
-  return result.toTextStreamResponse({
-    headers: {
-      "x-model": resolved.modelId,
-      "cache-control": "no-cache, no-transform",
-      "content-encoding": "identity",
-      "x-accel-buffering": "no",
-    },
-  });
+  return result.toTextStreamResponse({ headers: aiStreamHeaders(resolved.modelId) });
 }

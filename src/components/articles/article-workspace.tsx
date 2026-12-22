@@ -2,7 +2,7 @@
 
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
-import { CheckCheck, Eye, EyeOff, Loader2, RefreshCw, Search, Sparkles, TriangleAlert } from "lucide-react";
+import { CheckCheck, Eye, EyeOff, Loader2, RefreshCw, Sparkles, TriangleAlert } from "lucide-react";
 import { toast } from "sonner";
 import { useTranslations } from "next-intl";
 import type { ArticleDetail, ArticleListItem, ArticleScope, ListCursor } from "@/lib/queries";
@@ -13,13 +13,13 @@ import { TagFilter, type TagCount } from "./tag-filter";
 import { updateSettingsAction } from "@/app/actions/settings";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { ResizeHandle } from "@/components/ui/resize-handle";
 import { useResizableWidth } from "@/hooks/use-resizable-width";
 import { useSidebarCounts } from "@/components/sidebar-counts";
 import { usePreferredListView } from "@/components/list-view-context";
 import { ArticleList } from "./article-list";
 import { Reader } from "./reader";
+import { SearchBox } from "./search-box";
 
 import { ViewSwitcher, type ListView } from "./view-switcher";
 
@@ -64,11 +64,11 @@ export function ArticleWorkspace({
   const [selected, setSelected] = useState<ArticleDetail | null>(initialArticle);
   const [loadingId, setLoadingId] = useState<string | null>(null);
   const [view, setView] = useState<ListView>(initialView);
-  const [search, setSearch] = useState(query ?? "");
   const [operationError, setOperationError] = useState<string | null>(null);
   const [loadingMore, startLoadMore] = useTransition();
   const [pending, startTransition] = useTransition();
   const searchRef = useRef<HTMLInputElement>(null);
+  const searchTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const listSize = useResizableWidth("moranduba:list-width", { defaultWidth: 416, min: 280, max: 900, minContent: 420 });
   const openRequest = useRef(0);
   const mutationRequest = useRef(new Map<string, number>());
@@ -170,6 +170,7 @@ export function ArticleWorkspace({
 
   const open = useCallback(
     async (id: string) => {
+      clearTimeout(searchTimer.current);
       const request = ++openRequest.current;
       setLoadingId(id);
       setOperationError(null);
@@ -337,6 +338,7 @@ export function ArticleWorkspace({
           const params = new URLSearchParams(window.location.search);
           params.delete("a");
           params.delete("q");
+          params.delete("live");
           const qs = params.toString();
           router.push(qs ? `/feed/${nextFeedId}?${qs}` : `/feed/${nextFeedId}`);
         }
@@ -534,7 +536,9 @@ export function ArticleWorkspace({
     void updateSettingsAction({ listView: next });
   };
 
-  const empty = scope.kind === "saved" ? t("empty.saved") : unreadOnly ? t("empty.allRead") : t("empty.none");
+  const empty = query
+    ? t(unreadOnly ? "empty.searchUnread" : "empty.search", { query })
+    : scope.kind === "saved" ? t("empty.saved") : unreadOnly ? t("empty.allRead") : t("empty.none");
 
   return (
     <div className="flex h-full min-h-0">
@@ -582,16 +586,7 @@ export function ArticleWorkspace({
               </Button>
             )}
           </div>
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              router.replace(buildUrl({ q: search.trim() || null, a: null }));
-            }}
-            className="relative"
-          >
-            <Search className="pointer-events-none absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-muted-foreground" />
-            <Input ref={searchRef} value={search} onChange={(e) => setSearch(e.target.value)} aria-label={t("search")} className="h-8 pl-8" />
-          </form>
+          <SearchBox inputRef={searchRef} timerRef={searchTimer} query={query ?? ""} label={t("search")} buildUrl={buildUrl} />
           {scope.kind === "today" && aiEnabled && (
             <p className="flex items-center gap-1.5 text-[0.6875rem] text-muted-foreground">
               <Sparkles className="size-3 text-ai" /> {t("aiOrdered")}

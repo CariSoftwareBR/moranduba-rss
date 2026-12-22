@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { normalizeText } from "@/lib/search-text";
 import { stripHtml } from "@/lib/utils";
 
 export const RULE_FIELDS = ["title", "content", "author", "url", "feed", "score"] as const;
@@ -108,9 +109,6 @@ export function toRuleArticle(a: {
   };
 }
 
-/** Sem acentos e sem caixa: "Eleição" casa com "eleicao". */
-const normalize = (s: string) => s.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
-
 const fieldText = (a: RuleArticle, field: Exclude<RuleField, "score">) =>
   ({ title: a.title, content: a.content, author: a.author ?? "", url: a.url ?? "", feed: a.feedTitle })[field];
 
@@ -148,14 +146,14 @@ export function compileRule(rule: { matchAll: boolean; conditions: RuleCondition
       const re = new RegExp(c.value, "iu");
       return (a) => re.test(fieldText(a, field).slice(0, MAX_REGEX_INPUT));
     }
-    const needle = normalize(c.value);
+    const needle = normalizeText(c.value);
     switch (c.op) {
       case "contains":
-        return (a) => normalize(fieldText(a, field)).includes(needle);
+        return (a) => normalizeText(fieldText(a, field)).includes(needle);
       case "notContains":
-        return (a) => !normalize(fieldText(a, field)).includes(needle);
+        return (a) => !normalizeText(fieldText(a, field)).includes(needle);
       case "equals":
-        return (a) => normalize(fieldText(a, field)).trim() === needle;
+        return (a) => normalizeText(fieldText(a, field)).trim() === needle;
       default:
         return () => false;
     }
