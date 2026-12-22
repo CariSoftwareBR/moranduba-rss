@@ -17,7 +17,7 @@ export function ArticleListSkeleton() {
   return (
     <div role="status" aria-busy="true" data-view={view} className="flex h-full min-h-0 w-full flex-col">
       <span className="sr-only">{t("loading")}</span>
-      <div aria-hidden className="flex flex-col gap-2 border-b border-border px-4 pt-2.5 pb-3">
+      <div aria-hidden className="flex flex-col gap-2 px-4 pt-2.5 pb-1.5">
         {/* Mesmo recuo do cabeçalho real: o canto direito é do ThemeToggle do AppShell. */}
         <div className="flex items-center gap-2 lg:pr-10">
           <div className="h-5 w-48 animate-pulse rounded-md bg-muted" />
@@ -27,7 +27,7 @@ export function ArticleListSkeleton() {
             ))}
           </div>
         </div>
-        <div className="h-8 w-full animate-pulse rounded-input bg-muted" />
+        <div className="h-9 w-full max-w-2xl animate-pulse rounded-input bg-muted" />
       </div>
       <div aria-hidden className="min-h-0 flex-1 overflow-hidden">
         <SkeletonBody view={view} />
@@ -39,7 +39,7 @@ export function ArticleListSkeleton() {
 function SkeletonBody({ view }: { view: ListView }) {
   if (view === "grid") {
     return (
-      <ul className="grid grid-cols-[repeat(auto-fill,minmax(15rem,1fr))] gap-3 p-4 sm:p-5">
+      <ul className="grid grid-cols-[repeat(auto-fill,minmax(15rem,1fr))] gap-5 p-4 sm:p-5">
         {Array.from({ length: 8 }, (_, i) => (
           <li key={i} className="flex flex-col overflow-hidden rounded-card border border-border bg-surface">
             <div className="aspect-[16/10] w-full animate-pulse bg-muted" />
@@ -61,12 +61,12 @@ function SkeletonBody({ view }: { view: ListView }) {
         <div className="px-3 pt-4 pb-2">
           <div className={`h-3 w-20 ${bar}`} />
         </div>
-        <ul className="flex flex-col">
+        <ul className="flex flex-col gap-2">
           {Array.from({ length: 10 }, (_, i) => (
-            <li key={i} className="flex items-start gap-3 px-3 py-3">
+            <li key={i} className="flex items-start gap-3 rounded-xl border border-border bg-surface px-3 py-3">
               <span className="mt-2 size-1.5 shrink-0 rounded-full bg-muted" />
-              <div className="hidden w-40 shrink-0 md:block">
-                <div className={`h-3 w-28 ${bar}`} />
+              <div className="hidden w-28 shrink-0 md:block">
+                <div className={`h-3 w-20 ${bar}`} />
               </div>
               <div className="flex min-w-0 flex-1 flex-col gap-2">
                 <div className={`h-3.5 w-4/5 ${bar}`} />
@@ -81,7 +81,7 @@ function SkeletonBody({ view }: { view: ListView }) {
   }
 
   return (
-    <ul className="mx-auto flex w-full max-w-5xl flex-col gap-3 p-4 sm:p-5">
+    <ul className="mx-auto flex w-full max-w-5xl flex-col gap-5 p-4 sm:p-5">
       {Array.from({ length: 5 }, (_, i) => (
         <li key={i} className="flex flex-col overflow-hidden rounded-card border border-border bg-surface sm:flex-row">
           <div className="aspect-[16/9] w-full shrink-0 animate-pulse bg-muted sm:aspect-auto sm:min-h-40 sm:w-60" />

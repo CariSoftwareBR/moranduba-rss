@@ -106,14 +106,14 @@ export function AppShell({
         <div className="flex h-dvh overflow-hidden">
           <aside
             style={{ "--sidebar-w": `${sidebarSize.width}px` } as React.CSSProperties}
-            className="relative hidden w-(--sidebar-w) shrink-0 border-r border-border bg-sidebar lg:flex"
+            className="relative z-10 hidden w-(--sidebar-w) shrink-0 bg-sidebar shadow-side lg:flex"
           >
             <SidebarContent sidebar={sidebar} user={user} update={update} />
             <ResizeHandle label={t("resizeSidebar")} dragging={sidebarSize.dragging} {...sidebarSize.handleProps} />
           </aside>
 
           <div className="flex min-w-0 flex-1 flex-col">
-            <div className="flex h-12 items-center gap-2 border-b border-border px-3 lg:hidden">
+            <div className="flex h-12 items-center gap-2 px-3 lg:hidden">
               <Dialog.Root open={mobileOpen} onOpenChange={setMobileOpen}>
                 <Dialog.Trigger asChild>
                   <Button variant="ghost" size="icon-sm" aria-label={t("openMenu")}>
@@ -444,7 +444,7 @@ function SidebarContent({
       </nav>
 
       {update && <UpdateNotice update={update} />}
-      <div className="flex items-center gap-2 border-t border-border px-3 py-2">
+      <div className="flex items-center gap-2 px-3 py-2">
         <div className="min-w-0 flex-1">
           <p className="truncate text-xs font-medium">{user.name}</p>
           <p className="truncate text-[0.6875rem] text-muted-foreground">{user.email}</p>

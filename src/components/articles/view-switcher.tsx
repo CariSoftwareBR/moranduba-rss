@@ -21,10 +21,10 @@ export function ViewSwitcher({ value, onChange }: { value: ListView; onChange: (
   const index = Math.max(0, LIST_VIEWS.findIndex((v) => v.value === value));
 
   return (
-    <div role="radiogroup" aria-label={t("viewLabel")} className="relative flex shrink-0 rounded-control bg-muted p-0.5">
+    <div role="radiogroup" aria-label={t("viewLabel")} className="relative flex shrink-0 rounded-control bg-muted p-0.5 shadow-well">
       <span
         aria-hidden
-        className="absolute inset-y-0.5 left-0.5 w-7 rounded-control bg-surface shadow-control ring-1 ring-border transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] dark:bg-white/12"
+        className="absolute inset-y-0.5 left-0.5 w-7 rounded-control bg-surface sheen shadow-control ring-1 ring-border transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] dark:bg-white/12"
         style={{ transform: `translateX(${index * 100}%)` }}
       />
       {LIST_VIEWS.map((v) => {

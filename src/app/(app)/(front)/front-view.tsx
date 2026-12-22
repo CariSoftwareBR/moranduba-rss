@@ -25,7 +25,7 @@ export function FrontView({ page, now, locale, timezone }: { page: FrontPage; no
   return (
     <div className="h-full min-h-0 overflow-y-auto">
       <div className="mx-auto flex w-full max-w-[76rem] flex-col gap-10 px-4 pt-5 pb-16 sm:px-6 lg:pt-6">
-        <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-1 border-b border-border pb-4 lg:pr-10">
+        <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-1 lg:pr-10">
           <h1 className="text-[1.875rem] leading-none font-semibold tracking-tight dark:font-normal">{t("title")}</h1>
           <p className="flex flex-col text-sm sm:items-end">
             <span className="font-medium text-foreground first-letter:uppercase">{day}</span>
@@ -73,7 +73,7 @@ function Headline({ story, ctx }: { story: FrontStory; ctx: Ctx }) {
       {image !== null ? (
         <Link
           href={articleHref(a.id)}
-          className="group relative isolate flex flex-col overflow-hidden rounded-card bg-muted outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background lg:flex-1"
+          className="group relative isolate flex flex-col overflow-hidden rounded-card bg-muted shadow-card outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background lg:flex-1"
         >
           {/* No desktop, a manchete cresce até a altura da coluna de destaques (sem vão embaixo). */}
           <div className="relative aspect-[4/5] sm:aspect-[16/10] lg:aspect-auto lg:min-h-[26rem] lg:flex-1">
@@ -100,7 +100,7 @@ function Headline({ story, ctx }: { story: FrontStory; ctx: Ctx }) {
       ) : (
         <Link
           href={articleHref(a.id)}
-          className="group flex flex-col justify-end gap-4 rounded-card border border-border bg-surface p-6 outline-none focus-visible:ring-2 focus-visible:ring-ring sm:p-8 lg:flex-1"
+          className="group flex flex-col justify-end gap-4 rounded-card border border-border bg-surface p-6 sheen shadow-raised outline-none focus-visible:ring-2 focus-visible:ring-ring sm:p-8 lg:flex-1"
         >
           <Byline story={story} ctx={ctx} />
           <h2
@@ -139,13 +139,13 @@ function Highlights({ stories, ctx }: { stories: FrontStory[]; ctx: Ctx }) {
   const t = useTranslations("front");
   return (
     <aside aria-labelledby="front-highlights" className="flex min-w-0 flex-col">
-      <h2 id="front-highlights" className="border-b-2 border-foreground pb-2 text-sm font-semibold tracking-tight">
+      <h2 id="front-highlights" className="text-sm font-semibold tracking-tight">
         {t("highlights")}
       </h2>
-      <ul className="flex flex-col divide-y divide-border">
+      <ul className="flex flex-col gap-2.5 pt-3">
         {stories.map((story) => (
           <li key={story.lead.id}>
-            <Link href={articleHref(story.lead.id)} className="group flex flex-col gap-1.5 py-3.5 outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            <Link href={articleHref(story.lead.id)} className="group row-tile flex flex-col gap-1.5 p-3.5 outline-none focus-visible:ring-2 focus-visible:ring-ring">
               <Byline story={story} ctx={ctx} compact />
               <h3 className={cn("text-[0.975rem] leading-snug font-semibold tracking-[-0.01em] text-pretty group-hover:underline", story.lead.isRead && "text-muted-foreground")}>
                 {story.lead.title}
@@ -180,11 +180,11 @@ function PhotoStory({
       <Link
         href={articleHref(a.id)}
         className={cn(
-          "group flex flex-col gap-3 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4 focus-visible:ring-offset-background",
+          "group flex flex-col gap-3 rounded-card outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4 focus-visible:ring-offset-background",
           wide && "md:grid md:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] md:items-center md:gap-8",
         )}
       >
-        <div className="relative aspect-[16/10] overflow-hidden rounded-xl bg-muted">
+        <div className="relative tilt aspect-[16/10] overflow-hidden rounded-card bg-muted shadow-raised group-hover:-translate-y-1 group-hover:shadow-card">
           {image === undefined ? (
             <div aria-hidden className="absolute inset-0 animate-pulse bg-muted" />
           ) : image ? (
@@ -216,7 +216,7 @@ function ListStory({ story, ctx }: { story: FrontStory; ctx: Ctx }) {
   const a = story.lead;
   const image = imageOf(a, ctx.images);
   return (
-    <Link href={articleHref(a.id)} className="group flex items-start gap-4 py-3.5 outline-none focus-visible:ring-2 focus-visible:ring-ring">
+    <Link href={articleHref(a.id)} className="group row-tile flex h-full items-start gap-4 p-3.5 outline-none focus-visible:ring-2 focus-visible:ring-ring">
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">
         <Byline story={story} ctx={ctx} compact />
         <h3 className={cn("text-[0.975rem] leading-snug font-semibold tracking-[-0.01em] text-pretty group-hover:underline", a.isRead && "text-muted-foreground")}>
@@ -224,7 +224,7 @@ function ListStory({ story, ctx }: { story: FrontStory; ctx: Ctx }) {
         </h3>
       </div>
       {image && (
-        <div className="relative size-[4.5rem] shrink-0 overflow-hidden rounded-lg bg-muted sm:size-20">
+        <div className="relative size-[4.5rem] shrink-0 overflow-hidden rounded-lg bg-muted shadow-control sm:size-20">
           <Photo src={image} alt="" className="absolute inset-0 size-full object-cover" />
         </div>
       )}
@@ -241,7 +241,7 @@ function Section({ section, ctx }: { section: FrontSection; ctx: Ctx }) {
 
   return (
     <section aria-labelledby={headingId} className="flex flex-col gap-5">
-      <header className="flex items-center justify-between gap-4 border-b border-border pb-2.5">
+      <header className="flex items-center justify-between gap-4">
         <h2 id={headingId} className="flex items-center gap-2.5 text-xl font-semibold tracking-tight dark:font-normal">
           <span aria-hidden className="h-[1.1em] w-1 rounded-full" style={{ background: sectionColor(section.id ?? name) }} />
           {name}
@@ -257,7 +257,7 @@ function Section({ section, ctx }: { section: FrontSection; ctx: Ctx }) {
         <div className="grid grid-cols-1 gap-x-8 gap-y-2 md:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
           <PhotoStory story={lead} ctx={ctx} size="lg" />
           {rest.length > 0 && (
-            <ul className="flex flex-col divide-y divide-border max-md:mt-4 max-md:border-t max-md:border-border md:-mt-3.5">
+            <ul className="flex flex-col gap-2.5 max-md:mt-4">
               {rest.map((story) => (
                 <li key={story.lead.id}>
                   <ListStory story={story} ctx={ctx} />
@@ -267,7 +267,7 @@ function Section({ section, ctx }: { section: FrontSection; ctx: Ctx }) {
           )}
         </div>
       ) : (
-        <ul className="grid grid-cols-1 gap-x-8 sm:grid-cols-2 lg:grid-cols-3 [&>li]:border-b [&>li]:border-border">
+        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {section.stories.map((story) => (
             <li key={story.lead.id}>
               <ListStory story={story} ctx={ctx} />

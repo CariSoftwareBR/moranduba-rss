@@ -67,7 +67,7 @@ export function SummaryPanel({
       aria-live="polite"
       aria-busy={streaming}
       className={cn(
-        "ai-panel relative scroll-mt-4 overflow-hidden rounded-card border border-ai/25 bg-[color-mix(in_oklab,var(--ai)_5%,var(--surface))]",
+        "ai-panel relative scroll-mt-4 overflow-hidden rounded-card border border-ai/25 bg-[color-mix(in_oklab,var(--ai)_5%,var(--surface))] sheen shadow-raised",
         "animate-[ai-panel-in_360ms_cubic-bezier(0.2,0.8,0.2,1)]",
       )}
     >

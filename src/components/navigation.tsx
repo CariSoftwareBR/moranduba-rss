@@ -76,7 +76,7 @@ export function NavIndicator({ activePath }: { activePath: string }) {
       ref={ref}
       aria-hidden
       className={cn(
-        "nav-indicator pointer-events-none absolute top-0 left-0 rounded-md bg-sidebar-active",
+        "nav-indicator pointer-events-none absolute top-0 left-0 rounded-md bg-sidebar-active sheen shadow-control",
         animate && "transition-[translate,width,height,opacity] duration-[380ms] ease-[var(--motion-out)]",
         (!box || box.hidden) && "opacity-0",
       )}

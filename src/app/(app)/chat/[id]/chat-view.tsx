@@ -141,7 +141,7 @@ export function ChatView({
                   disabled={!aiEnabled}
                   onClick={() => send(s)}
                   style={{ animationDelay: `${80 + i * 60}ms` }}
-                  className="animate-[ai-fade-in_400ms_ease-out_both] cursor-pointer rounded-input border border-border bg-surface px-4 py-3 text-left text-sm text-muted-foreground transition-colors duration-200 hover:border-ring/40 hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50 dark:bg-secondary/60 dark:hover:border-white/20"
+                  className="animate-[ai-fade-in_400ms_ease-out_both] row-tile cursor-pointer px-4 py-3 text-left text-sm text-muted-foreground hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50 dark:bg-secondary/60 dark:hover:border-white/20"
                 >
                   {s}
                 </button>

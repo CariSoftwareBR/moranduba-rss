@@ -74,7 +74,7 @@ export function SearchBox({
         searched.current.add(next);
         router.replace(buildUrl({ q: next || null, live: null, a: null }));
       }}
-      className="relative"
+      className="relative w-full max-w-2xl"
     >
       <Search className="pointer-events-none absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-muted-foreground" />
       <Input
@@ -86,7 +86,8 @@ export function SearchBox({
         onCompositionStart={() => setComposing(!/Android/i.test(navigator.userAgent))}
         onCompositionEnd={() => setComposing(false)}
         aria-label={label}
-        className="h-8 pl-8"
+        placeholder={`${label}…`}
+        className="h-9 pl-9"
       />
     </form>
   );

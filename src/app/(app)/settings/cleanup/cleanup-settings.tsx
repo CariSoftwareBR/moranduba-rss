@@ -73,8 +73,8 @@ export function CleanupSettings({ retentionDays }: { retentionDays: number }) {
         </div>
       </Card>
 
-      <div>
-        <Button type="submit" variant="primary" disabled={pending || days === retentionDays}>
+      <div className="flex justify-end">
+        <Button type="submit" variant="primary" size="lg" disabled={pending || days === retentionDays}>
           {pending ? t("saving") : t("save")}
         </Button>
       </div>

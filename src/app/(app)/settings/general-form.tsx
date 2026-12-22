@@ -216,8 +216,8 @@ export function GeneralForm(props: {
 
       {/* Atalhos é só leitura: ali não há o que salvar. */}
       {section !== "shortcuts" && (
-        <div>
-          <Button type="submit" variant="primary" disabled={pending}>
+        <div className="flex justify-end">
+          <Button type="submit" variant="primary" size="lg" disabled={pending}>
             {t("save")}
           </Button>
         </div>

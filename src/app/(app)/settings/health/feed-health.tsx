@@ -112,13 +112,13 @@ export function FeedHealthPanel({ feeds }: { feeds: FeedHealth[] }) {
           </button>
         ))}
         {filter !== "all" && filter !== "ok" && visible.length > 0 && (
-          <Button variant="ghost" size="sm" className="ml-auto text-destructive" disabled={pending} onClick={unsubscribeAll}>
+          <Button variant="ghost" className="ml-auto text-destructive" disabled={pending} onClick={unsubscribeAll}>
             <Trash2 /> {t("unsubscribeAll", { count: visible.length })}
           </Button>
         )}
       </div>
 
-      <Card className="divide-y divide-border p-0">
+      <Card className="divide-y divide-border/60 p-0">
         {visible.length === 0 && <p className="px-4 py-6 text-sm text-muted-foreground">{feeds.length ? t("emptyFilter") : t("empty")}</p>}
         {visible.map((f) => (
           <div key={f.subscriptionId} className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center">
@@ -146,10 +146,10 @@ export function FeedHealthPanel({ feeds }: { feeds: FeedHealth[] }) {
               )}
             </div>
             <div className="-ml-2 flex shrink-0 gap-1 sm:ml-0">
-              <Button variant="ghost" size="sm" disabled={busy === f.feedId} onClick={() => refresh(f)}>
+              <Button variant="ghost" disabled={busy === f.feedId} onClick={() => refresh(f)}>
                 {busy === f.feedId ? <Loader2 className="animate-spin" /> : <RefreshCw />} {t("refresh")}
               </Button>
-              <Button variant="ghost" size="icon-sm" aria-label={t("unsubscribe")} title={t("unsubscribe")} disabled={pending} onClick={() => unsubscribe(f)}>
+              <Button variant="ghost" size="icon" aria-label={t("unsubscribe")} title={t("unsubscribe")} disabled={pending} onClick={() => unsubscribe(f)}>
                 <Trash2 />
               </Button>
             </div>

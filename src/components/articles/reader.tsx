@@ -18,6 +18,7 @@ import {
   Square,
   X,
 } from "lucide-react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { toast } from "sonner";
 import { useLocale, useTranslations } from "next-intl";
@@ -27,11 +28,15 @@ import { StoppableRequest } from "@/lib/stoppable-request";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { FeedIcon } from "@/components/feed-icon";
-import { SummaryPanel, type SummaryMeta } from "./summary-panel";
-import { ArticleQA } from "./article-qa";
+import type { SummaryMeta } from "./summary-panel";
 import { TagEditor } from "./tag-editor";
 import { BookmarkIcon, ReadIcon } from "./state-icons";
 import { READER_WIDTH_ORDER, READER_WIDTHS, useReaderWidth } from "@/hooks/use-reader-width";
+
+// Só baixam quando há texto de IA para mostrar: trazem o leitor de Markdown e o sanitizador (~60 KB).
+// O `loading` dá a cada um o próprio Suspense; sem ele, o leitor inteiro piscaria no primeiro uso.
+const SummaryPanel = dynamic(() => import("./summary-panel").then((m) => m.SummaryPanel), { loading: () => null });
+const ArticleQA = dynamic(() => import("./article-qa").then((m) => m.ArticleQA), { loading: () => null });
 
 /** Matéria completa (Readability). Rota GET, não server action: não segura a fila de actions. */
 async function loadFullContent(articleId: string): Promise<{ html?: string; error?: string }> {
@@ -269,7 +274,7 @@ export function Reader({
 
   return (
     <article className="flex min-h-0 min-w-0 flex-1 flex-col bg-surface">
-      <div className="flex h-12 shrink-0 items-center gap-1 border-b border-border px-2 sm:px-4 lg:pr-14">
+      <div className="fade-below flex h-12 shrink-0 items-center gap-1 px-2 [--fade:var(--surface)] sm:px-4 lg:pr-14">
         {onClose && (
           <Button variant="ghost" size="icon-sm" aria-label={t("reader.back")} title={t("reader.back")} onClick={onClose}>
             <ArrowLeft />

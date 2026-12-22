@@ -94,7 +94,6 @@ export function FeedsManager({
                 {selected.size > 0 && (
                   <Button
                     variant="ghost"
-                    size="sm"
                     disabled={pending}
                     onClick={() => {
                       if (!window.confirm(t("unsubscribeManyConfirm", { count: selected.size }))) return;
@@ -114,7 +113,7 @@ export function FeedsManager({
               </div>
             )}
           </div>
-          <Card className="divide-y divide-border p-0">
+          <Card className="divide-y divide-border/60 p-0">
             {subscriptions.length === 0 && <p className="px-4 py-6 text-sm text-muted-foreground">{t("noSubscriptions")}</p>}
             {subscriptions.map((s) => (
               <div key={s.id} className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center">
@@ -140,7 +139,6 @@ export function FeedsManager({
                 </div>
                 <div className="flex items-center gap-1">
                   <Combobox
-                    size="sm"
                     className="w-44"
                     aria-label={t("folder")}
                     value={s.folderId ?? ""}
@@ -153,7 +151,7 @@ export function FeedsManager({
                   />
                   <Button
                     variant="ghost"
-                    size="icon-sm"
+                    size="icon"
                     aria-label={t("rename")}
                     onClick={() => {
                       const title = window.prompt(t("renameFeedPrompt"), s.customTitle ?? s.title);
@@ -164,7 +162,7 @@ export function FeedsManager({
                   </Button>
                   <Button
                     variant="ghost"
-                    size="icon-sm"
+                    size="icon"
                     aria-label={t("unsubscribe")}
                     onClick={() => {
                       if (!window.confirm(t("unsubscribeConfirm", { title: s.customTitle ?? s.title }))) return;
@@ -212,13 +210,13 @@ export function FeedsManager({
             </Button>
           </form>
           {folders.length > 0 && (
-            <Card className="divide-y divide-border p-0">
+            <Card className="divide-y divide-border/60 p-0">
               {folders.map((f) => (
                 <div key={f.id} className="flex items-center gap-2 px-4 py-2">
                   <span className="flex-1 truncate">{f.name}</span>
                   <Button
                     variant="ghost"
-                    size="icon-sm"
+                    size="icon"
                     aria-label={t("renameFolder")}
                     onClick={() => {
                       const name = window.prompt(t("renameFolderPrompt"), f.name);
@@ -229,7 +227,7 @@ export function FeedsManager({
                   </Button>
                   <Button
                     variant="ghost"
-                    size="icon-sm"
+                    size="icon"
                     aria-label={t("deleteFolder")}
                     onClick={() => {
                       if (window.confirm(t("deleteFolderConfirm", { name: f.name }))) run(() => deleteFolderAction(f.id), t("folderDeleted"));

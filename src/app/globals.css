@@ -4,19 +4,19 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --background: oklch(0.985 0.006 250);
+  --background: oklch(0.972 0.008 250);
   --foreground: oklch(0.18 0.018 252);
   --surface: oklch(1 0.002 250);
   --surface-foreground: oklch(0.18 0.018 252);
   --primary: oklch(0.36 0.075 251);
   --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.955 0.01 250);
+  --secondary: oklch(0.945 0.011 250);
   --secondary-foreground: oklch(0.18 0.018 252);
   --accent: oklch(0.94 0.035 251);
   --accent-foreground: oklch(0.18 0.018 252);
-  --muted: oklch(0.955 0.01 250);
+  --muted: oklch(0.945 0.011 250);
   --muted-foreground: oklch(0.48 0.018 252);
-  --border: oklch(0.89 0.014 252);
+  --border: oklch(0.9 0.013 252);
   --input: oklch(0.89 0.014 252);
   --ring: oklch(0.36 0.075 251);
   --destructive: oklch(0.577 0.245 27.325);
@@ -24,21 +24,31 @@
   --info: oklch(0.62 0.11 220);
   --warning: oklch(0.72 0.14 75);
   --ai: oklch(0.36 0.075 251);
-  --sidebar: oklch(0.97 0.009 250);
-  --sidebar-active: oklch(0.94 0.035 251);
+  --sidebar: oklch(0.953 0.012 250);
+  --sidebar-active: oklch(0.995 0.003 250);
 
   --radius-sm: 0.45rem;
   --radius-md: 0.6rem;
   --radius-lg: 0.75rem;
   --radius-xl: 1.05rem;
   --radius-2xl: 1.35rem;
-  /* Campos e controles mais retos (6px), próximos dos botões (4px); cards seguem macios. */
-  --radius-control: 0.375rem;
-  --radius-input: 0.375rem;
-  --radius-card: 1.35rem;
+  /* Escala única de cantos nos dois temas: controles 8px, linhas 12px (row-tile), cartões 16px. */
+  --radius-control: 0.5rem;
+  --radius-input: 0.5rem;
+  --radius-card: 1rem;
 
-  --shadow-card: 0 20px 25px -5px rgb(0 0 0 / 0.08), 0 8px 10px -6px rgb(0 0 0 / 0.06);
-  --shadow-control: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+  /* Profundidade: a luz vem sempre de cima. Fio claro na borda de cima, sombra embaixo.
+     control (botões) < raised (cartões parados; row é a versão das linhas de lista) < card (hover, menus, diálogos); well é afundado (campos, trilhos). */
+  --shadow-control: inset 0 1px 0 #ffffff, 0 1px 1px rgb(23 37 66 / 0.06), 0 2px 5px -1px rgb(23 37 66 / 0.13);
+  --shadow-raised: inset 0 1px 0 #ffffff, 0 1px 1px rgb(23 37 66 / 0.08), 0 4px 8px -2px rgb(23 37 66 / 0.12), 0 16px 28px -10px rgb(23 37 66 / 0.3);
+  --shadow-row: inset 0 1px 0 #ffffff, 0 1px 1px rgb(23 37 66 / 0.07), 0 2px 4px -1px rgb(23 37 66 / 0.09), 0 7px 14px -6px rgb(23 37 66 / 0.2);
+  --shadow-card: inset 0 1px 0 #ffffff, 0 1px 2px rgb(23 37 66 / 0.1), 0 10px 18px -6px rgb(23 37 66 / 0.18), 0 32px 50px -14px rgb(23 37 66 / 0.4);
+  --shadow-well: inset 0 1px 3px rgb(23 37 66 / 0.13), 0 1px 0 rgb(255 255 255 / 0.8);
+  --shadow-primary: inset 0 1px 0 rgb(255 255 255 / 0.24), inset 0 -1px 0 rgb(0 0 0 / 0.24), 0 1px 2px rgb(23 37 66 / 0.2), 0 5px 12px -4px color-mix(in oklab, var(--primary) 55%, transparent);
+  --shadow-side: 2px 0 14px -4px rgb(23 37 66 / 0.16);
+  --shadow-panel: -2px 0 14px -4px rgb(23 37 66 / 0.16);
+  --sheen: linear-gradient(180deg, rgb(255 255 255 / 0.8), rgb(23 37 66 / 0.018));
+  --sheen-primary: linear-gradient(180deg, rgb(255 255 255 / 0.15), rgb(255 255 255 / 0) 60%);
   --tracking-eyebrow: 0;
   --eyebrow-transform: none;
 
@@ -58,11 +68,11 @@
   --primary-foreground: #0a0a0a;
   --secondary: #1a1c20;
   --secondary-foreground: #dadbdf;
-  --accent: #1a1c20;
+  --accent: #26282e;
   --accent-foreground: #ffffff;
   --muted: #1a1c20;
-  --muted-foreground: #858990;
-  --border: #212327;
+  --muted-foreground: #969aa2;
+  --border: #26282d;
   --input: #212327;
   --ring: rgb(255 255 255 / 55%);
   --destructive: #f87171;
@@ -70,15 +80,24 @@
   --info: #a0c3ec;
   --warning: #fbbf24;
   --ai: #c4b5fd;
-  --sidebar: #0a0a0a;
-  --sidebar-active: #1a1c20;
+  --sidebar: #111215;
+  --sidebar-active: #202329;
 
-  --radius-control: 6px;
-  --radius-input: 6px;
-  --radius-card: 8px;
+  --radius-control: 0.5rem;
+  --radius-input: 0.5rem;
+  --radius-card: 1rem;
 
-  --shadow-card: none;
-  --shadow-control: none;
+  /* No preto a sombra quase não aparece: o relevo vem do fio de luz em cima e de um leve clareado. */
+  --shadow-control: inset 0 1px 0 rgb(255 255 255 / 0.09), 0 1px 2px rgb(0 0 0 / 0.6), 0 3px 6px -2px rgb(0 0 0 / 0.6);
+  --shadow-raised: inset 0 1px 0 rgb(255 255 255 / 0.11), 0 2px 4px rgb(0 0 0 / 0.7), 0 18px 30px -10px #000000;
+  --shadow-row: inset 0 1px 0 rgb(255 255 255 / 0.08), 0 1px 2px rgb(0 0 0 / 0.7), 0 8px 16px -6px #000000;
+  --shadow-card: inset 0 1px 0 rgb(255 255 255 / 0.2), 0 3px 6px rgb(0 0 0 / 0.7), 0 32px 50px -14px #000000;
+  --shadow-well: inset 0 1px 3px rgb(0 0 0 / 0.6), 0 1px 0 rgb(255 255 255 / 0.05);
+  --shadow-primary: inset 0 1px 0 #ffffff, inset 0 -2px 0 rgb(0 0 0 / 0.16), 0 1px 2px rgb(0 0 0 / 0.6), 0 6px 16px -6px rgb(255 255 255 / 0.22);
+  --shadow-side: 6px 0 20px -8px rgb(0 0 0 / 0.9);
+  --shadow-panel: -6px 0 20px -8px rgb(0 0 0 / 0.9);
+  --sheen: linear-gradient(180deg, rgb(255 255 255 / 0.055), rgb(255 255 255 / 0.005) 80%);
+  --sheen-primary: linear-gradient(180deg, rgb(0 0 0 / 0), rgb(0 0 0 / 0.09));
   --tracking-eyebrow: 0.1em;
   --eyebrow-transform: uppercase;
 }
@@ -113,6 +132,12 @@
 
   --shadow-card: var(--shadow-card);
   --shadow-control: var(--shadow-control);
+  --shadow-raised: var(--shadow-raised);
+  --shadow-row: var(--shadow-row);
+  --shadow-well: var(--shadow-well);
+  --shadow-primary: var(--shadow-primary);
+  --shadow-side: var(--shadow-side);
+  --shadow-panel: var(--shadow-panel);
 
   --font-sans: var(--font-geist-sans), system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
@@ -146,6 +171,68 @@
   letter-spacing: var(--tracking-eyebrow);
   text-transform: var(--eyebrow-transform);
   color: var(--muted-foreground);
+}
+
+/* Luz de cima sobre uma superfície em relevo (some por baixo da cor de fundo, que segue vindo de bg-*). */
+@utility sheen {
+  background-image: var(--sheen);
+}
+/* Cabeçalho sem traço sobre uma área de rolagem: o conteúdo some aos poucos embaixo dele, em vez de ser
+   cortado. É um degradê por cima, e não mask-image na lista: a máscara repinta a área toda a cada quadro.
+   z-5 fica abaixo do ThemeToggle (z-10). O fundo vem de --fade (padrão: fundo da página). */
+@utility fade-below {
+  position: relative;
+  z-index: 5;
+  &::after {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    top: 100%;
+    height: 0.625rem;
+    pointer-events: none;
+    background: linear-gradient(to bottom, var(--fade, var(--background)), transparent);
+  }
+}
+
+/* Linha de lista como plaquinha: sobe um pouco no hover e afunda quando é a escolhida (data-selected). */
+@utility row-tile {
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  background-color: var(--surface);
+  background-image: var(--sheen);
+  box-shadow: var(--shadow-row);
+  transition:
+    translate 200ms var(--motion-out),
+    box-shadow 200ms var(--motion-out),
+    border-color 200ms var(--motion-out),
+    background-color 200ms var(--motion-out);
+  &:hover {
+    translate: 0 -2px;
+    border-color: color-mix(in oklab, var(--ring) 40%, transparent);
+    box-shadow: var(--shadow-raised);
+  }
+  &[data-selected] {
+    translate: 0 0;
+    background-color: var(--accent);
+    background-image: none;
+    border-color: color-mix(in oklab, var(--ring) 30%, transparent);
+    box-shadow: var(--shadow-well);
+  }
+}
+@utility sheen-primary {
+  background-image: var(--sheen-primary);
+}
+
+/* Cartões e fotos inclinam de leve para trás no hover do .group, como uma folha levantada pela borda. */
+@utility tilt {
+  transition-property: transform, box-shadow, border-color, opacity, scale, translate;
+  transition-duration: 300ms;
+  transition-timing-function: var(--motion-out);
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .group:hover & {
+      transform: perspective(900px) rotateX(4deg);
+    }
+  }
 }
 
 @keyframes combobox-in {
@@ -612,7 +699,9 @@ html[data-theme-transition]::view-transition-new(root) {
   }
 }
 .list-in {
-  animation: list-in 460ms var(--motion-out) both;
+  /* "backwards" e não "both": com o preenchimento no fim, cada item ficaria numa camada própria para
+     sempre, e listas longas rolariam aos trancos. */
+  animation: list-in 460ms var(--motion-out) backwards;
   animation-delay: calc(var(--i, 0) * 32ms);
 }
 

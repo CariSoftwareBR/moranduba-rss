@@ -32,7 +32,7 @@ export function SettingsTabs({ isAdmin }: { isAdmin: boolean }) {
   }, [activePath]);
 
   return (
-    <nav ref={navRef} className="relative flex gap-1 overflow-x-auto border-b border-border">
+    <nav ref={navRef} className="relative flex gap-1 overflow-x-auto">
       {tabs.map((tab) => {
         const active = activePath === tab.href;
         return (

@@ -1,7 +1,7 @@
 "use client";
 
 import { Bookmark, ChevronDown, ExternalLink, Flag, Layers, Loader2, Sparkles } from "lucide-react";
-import { useState, useSyncExternalStore } from "react";
+import { memo, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import type { ArticleListItem } from "@/lib/queries";
 import { cn, relativeTime } from "@/lib/utils";
@@ -24,7 +24,33 @@ type Props = {
   onToggleSaved: (id: string, isSaved: boolean) => void;
 };
 
-export function ArticleList(props: Props) {
+type Handlers = Pick<Props, "onOpen" | "onToggleRead" | "onToggleSaved">;
+
+/**
+ * Cada item é um componente `memo`: abrir ou marcar um artigo redesenha só ele, e não a lista toda
+ * (centenas de itens depois de rolar bastante). Por isso recebe `loading` e não `loadingId`,
+ * e `index` para no 12 (o limite da cascata): tirar um item não muda os que vêm depois.
+ */
+type ItemProps = Handlers & { item: ArticleListItem; index: number; loading: boolean; showFeed: boolean };
+
+/** Funções com identidade fixa que chamam sempre a versão atual: as do workspace mudam junto com a lista. */
+function useStableHandlers({ onOpen, onToggleRead, onToggleSaved }: Handlers): Handlers {
+  const latest = useRef<Handlers>({ onOpen, onToggleRead, onToggleSaved });
+  useEffect(() => {
+    latest.current = { onOpen, onToggleRead, onToggleSaved };
+  });
+  return useMemo(
+    () => ({
+      onOpen: (id) => latest.current.onOpen(id),
+      onToggleRead: (id, isRead) => latest.current.onToggleRead(id, isRead),
+      onToggleSaved: (id, isSaved) => latest.current.onToggleSaved(id, isSaved),
+    }),
+    [],
+  );
+}
+
+export function ArticleList(ownProps: Props) {
+  const props = { ...ownProps, ...useStableHandlers(ownProps) };
   if (props.layout === "cards" && props.view === "cards") return <ArticleCards {...props} />;
   if (props.layout === "cards" && props.view === "grid") return <ArticleGrid {...props} />;
   if (props.layout === "cards" && props.view === "titles") return <ArticleTextList {...props} />;
@@ -195,7 +221,7 @@ function CardActions({
     <div
       data-visible={(pinWhenSaved && a.isSaved) || undefined}
       className={cn(
-        "card-actions absolute top-3 right-3 flex items-center gap-0.5 rounded-control border border-border bg-surface/90 p-0.5 shadow-control backdrop-blur",
+        "card-actions absolute top-3 right-3 flex items-center gap-0.5 rounded-control border border-border bg-surface/95 p-0.5 shadow-control",
         className,
       )}
     >
@@ -231,8 +257,8 @@ function CardActions({
 }
 
 const cardSurface = cn(
-  "group relative overflow-hidden rounded-card border border-border bg-surface shadow-control transition-[border-color,box-shadow,opacity,scale,translate] duration-300 ease-[var(--motion-out)] has-[>button:active]:scale-[0.985] has-[>button:active]:duration-100",
-  // Hover: o card sobe um pouco e ganha sombra (no Dark, sem sombra, a borda acende). O hover vem do
+  "group relative overflow-hidden rounded-card border border-border bg-surface sheen shadow-raised transition-[transform,border-color,box-shadow,opacity,scale,translate] duration-300 ease-[var(--motion-out)] has-[>button:active]:scale-[0.985] has-[>button:active]:duration-100",
+  // Hover: o card sobe um pouco e ganha sombra (no Dark a borda também acende). O hover vem do
   // <li> (também .group), que não se move: com hover no próprio card, ele sairia de baixo do cursor
   // na borda de baixo e ficaria tremendo.
   "group-hover:-translate-y-1 group-hover:border-ring/40 group-hover:shadow-card dark:group-hover:border-white/25",
@@ -242,146 +268,160 @@ const cardSurface = cn(
 
 function ArticleCards({ items, loadingId, showFeed, onOpen, onToggleRead, onToggleSaved }: Props) {
   return (
-    <ul className="mx-auto flex w-full max-w-5xl flex-col gap-3 p-4 sm:p-5">
-      {items.map((a, i) => {
-        const pendingImage = !a.imageUrl && !a.imageChecked && Boolean(a.url);
-        const hasMedia = Boolean(a.imageUrl) || pendingImage;
-        return (
-          <li key={a.id} data-article-id={a.id} className="group list-in" style={cascade(i)}>
-            <article className={cn(cardSurface, a.isRead && "opacity-70 group-hover:opacity-100")}>
-              <button
-                type="button"
-                onClick={() => onOpen(a.id)}
-                className="flex w-full cursor-pointer flex-col text-left outline-none focus-visible:ring-2 focus-visible:ring-ring sm:flex-row"
-              >
-                {hasMedia && (
-                  <div
-                    className={cn(
-                      "relative aspect-[16/9] w-full shrink-0 overflow-hidden bg-muted sm:aspect-auto sm:min-h-40 sm:w-60 sm:self-stretch",
-                      pendingImage && "animate-pulse",
-                    )}
-                  >
-                    {a.imageUrl && (
-                      <PreviewImage
-                        key={a.imageUrl}
-                        item={a}
-                        className="absolute inset-0 size-full object-cover group-hover:scale-[1.05]"
-                      />
-                    )}
-                  </div>
-                )}
-
-                <div className="flex min-w-0 flex-1 flex-col gap-2 p-4 sm:p-5">
-                  <div className="flex min-w-0 items-center gap-1.5 pr-28 text-[0.6875rem] text-muted-foreground">
-                    <UnreadDot read={a.isRead} collapse />
-                    <FeedIcon src={a.feed.iconUrl} className="size-3.5" />
-                    {showFeed && <span className="truncate font-medium text-foreground/80">{a.feed.title}</span>}
-                    {showFeed && a.author && <span aria-hidden>·</span>}
-                    {a.author && <span className="truncate">{a.author}</span>}
-                    <span aria-hidden>·</span>
-                    <Time date={a.publishedAt} />
-                    {loadingId === a.id && <Loader2 className="size-3 shrink-0 animate-spin" />}
-                  </div>
-
-                  <h3
-                    className={cn(
-                      "line-clamp-2 text-base leading-snug tracking-tight text-balance",
-                      a.isRead ? "font-medium text-muted-foreground" : "font-semibold text-foreground dark:font-medium",
-                    )}
-                  >
-                    {a.title}
-                    <HighlightMark item={a} />
-                  </h3>
-
-                  {(a.excerpt ?? a.snippet) && (
-                    <p className="line-clamp-3 text-[0.8125rem] leading-relaxed text-muted-foreground">{a.excerpt ?? a.snippet}</p>
-                  )}
-
-                  <PriorityBadge item={a} threshold={50} />
-                  <TagChips item={a} />
-                </div>
-              </button>
-              {/* Alinha com a coluna do texto quando há imagem à esquerda (sm:w-60 + padding). */}
-              <RelatedSources item={a} onOpen={onOpen} className={cn(hasMedia && "sm:pl-[16.25rem]")} />
-
-              <CardActions article={a} onToggleRead={onToggleRead} onToggleSaved={onToggleSaved} />
-            </article>
-          </li>
-        );
-      })}
+    <ul className="mx-auto flex w-full max-w-5xl flex-col gap-5 p-4 sm:p-5">
+      {items.map((a, i) => (
+        <CardItem key={a.id} item={a} index={Math.min(i, 12)} loading={loadingId === a.id} showFeed={showFeed} onOpen={onOpen} onToggleRead={onToggleRead} onToggleSaved={onToggleSaved} />
+      ))}
     </ul>
   );
 }
+
+const CardItem = memo(function CardItem({ item: a, index: i, loading, showFeed, onOpen, onToggleRead, onToggleSaved }: ItemProps) {
+  const pendingImage = !a.imageUrl && !a.imageChecked && Boolean(a.url);
+  const hasMedia = Boolean(a.imageUrl) || pendingImage;
+  return (
+    <li data-article-id={a.id} className="group list-in" style={cascade(i)}>
+      <article className={cardSurface}>
+        <button
+          type="button"
+          onClick={() => onOpen(a.id)}
+          className={cn(
+            "flex w-full cursor-pointer flex-col text-left transition-opacity duration-300 outline-none focus-visible:ring-2 focus-visible:ring-ring sm:flex-row",
+            a.isRead && "opacity-75 group-hover:opacity-100",
+          )}
+        >
+          {hasMedia && (
+            <div
+              className={cn(
+                "relative aspect-[16/9] w-full shrink-0 overflow-hidden bg-muted sm:aspect-auto sm:min-h-40 sm:w-60 sm:self-stretch",
+                pendingImage && "animate-pulse",
+              )}
+            >
+              {a.imageUrl && (
+                <PreviewImage
+                  key={a.imageUrl}
+                  item={a}
+                  className="absolute inset-0 size-full object-cover group-hover:scale-[1.05]"
+                />
+              )}
+            </div>
+          )}
+
+          <div className="flex min-w-0 flex-1 flex-col gap-2 p-4 sm:p-5">
+            <div className="flex min-w-0 items-center gap-1.5 pr-28 text-[0.6875rem] text-muted-foreground">
+              <UnreadDot read={a.isRead} collapse />
+              <FeedIcon src={a.feed.iconUrl} className="size-3.5" />
+              {showFeed && <span className="truncate font-medium text-foreground/80">{a.feed.title}</span>}
+              {showFeed && a.author && <span aria-hidden>·</span>}
+              {a.author && <span className="truncate">{a.author}</span>}
+              <span aria-hidden>·</span>
+              <Time date={a.publishedAt} />
+              {loading && <Loader2 className="size-3 shrink-0 animate-spin" />}
+            </div>
+
+            <h3
+              className={cn(
+                "line-clamp-2 text-base leading-snug tracking-tight text-balance",
+                a.isRead ? "font-medium text-muted-foreground" : "font-semibold text-foreground dark:font-medium",
+              )}
+            >
+              {a.title}
+              <HighlightMark item={a} />
+            </h3>
+
+            {(a.excerpt ?? a.snippet) && (
+              <p className="line-clamp-3 text-[0.8125rem] leading-relaxed text-muted-foreground">{a.excerpt ?? a.snippet}</p>
+            )}
+
+            <PriorityBadge item={a} threshold={50} />
+            <TagChips item={a} />
+          </div>
+        </button>
+        {/* Alinha com a coluna do texto quando há imagem à esquerda (sm:w-60 + padding). */}
+        <RelatedSources item={a} onOpen={onOpen} className={cn(hasMedia && "sm:pl-[16.25rem]")} />
+
+        <CardActions article={a} onToggleRead={onToggleRead} onToggleSaved={onToggleSaved} />
+      </article>
+    </li>
+  );
+});
 
 /* ── Grade: cards menores, vários por linha ───────────────────────────── */
 
 function ArticleGrid({ items, loadingId, showFeed, onOpen, onToggleRead, onToggleSaved }: Props) {
   return (
-    <ul className="grid grid-cols-[repeat(auto-fill,minmax(15rem,1fr))] gap-3 p-4 sm:p-5">
-      {items.map((a, i) => {
-        const pendingImage = !a.imageUrl && !a.imageChecked && Boolean(a.url);
-        return (
-          <li key={a.id} data-article-id={a.id} className="group list-in min-w-0" style={cascade(i)}>
-            <article className={cn(cardSurface, "flex h-full flex-col", a.isRead && "opacity-70 group-hover:opacity-100")}>
-              <button
-                type="button"
-                onClick={() => onOpen(a.id)}
-                className="flex h-full w-full cursor-pointer flex-col text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              >
-                <div className={cn("relative aspect-[16/10] w-full shrink-0 overflow-hidden bg-muted", pendingImage && "animate-pulse")}>
-                  {a.imageUrl ? (
-                    <PreviewImage
-                      key={a.imageUrl}
-                      item={a}
-                      className="absolute inset-0 size-full object-cover group-hover:scale-[1.06]"
-                    />
-                  ) : (
-                    !pendingImage && (
-                      <div className="flex size-full items-center justify-center">
-                        <FeedIcon src={a.feed.iconUrl} className="size-6 opacity-50" />
-                      </div>
-                    )
-                  )}
-                </div>
-
-                <div className="flex min-w-0 flex-1 flex-col gap-1.5 p-3">
-                  <div className="flex min-w-0 items-center gap-1.5 text-[0.6875rem] text-muted-foreground">
-                    <UnreadDot read={a.isRead} collapse />
-                    <FeedIcon src={a.feed.iconUrl} className="size-3" />
-                    <span className="truncate">{showFeed ? a.feed.title : (a.author ?? a.feed.title)}</span>
-                    <span aria-hidden>·</span>
-                    <Time date={a.publishedAt} />
-                    {loadingId === a.id && <Loader2 className="size-3 shrink-0 animate-spin" />}
-                  </div>
-
-                  <h3
-                    className={cn(
-                      "line-clamp-3 text-sm leading-snug tracking-tight",
-                      a.isRead ? "font-medium text-muted-foreground" : "font-semibold text-foreground dark:font-medium",
-                    )}
-                  >
-                    {a.title}
-                    <HighlightMark item={a} />
-                  </h3>
-
-                  {(a.excerpt ?? a.snippet) && (
-                    <p className="line-clamp-2 text-xs leading-relaxed text-muted-foreground">{a.excerpt ?? a.snippet}</p>
-                  )}
-
-                  <PriorityBadge item={a} threshold={50} />
-                  <TagChips item={a} />
-                </div>
-              </button>
-              <RelatedSources item={a} onOpen={onOpen} className="px-4 pb-4" />
-
-              <CardActions article={a} onToggleRead={onToggleRead} onToggleSaved={onToggleSaved} className="top-2 right-2" />
-            </article>
-          </li>
-        );
-      })}
+    <ul className="grid grid-cols-[repeat(auto-fill,minmax(15rem,1fr))] gap-5 p-4 sm:p-5">
+      {items.map((a, i) => (
+        <GridItem key={a.id} item={a} index={Math.min(i, 12)} loading={loadingId === a.id} showFeed={showFeed} onOpen={onOpen} onToggleRead={onToggleRead} onToggleSaved={onToggleSaved} />
+      ))}
     </ul>
   );
 }
+
+const GridItem = memo(function GridItem({ item: a, index: i, loading, showFeed, onOpen, onToggleRead, onToggleSaved }: ItemProps) {
+  const pendingImage = !a.imageUrl && !a.imageChecked && Boolean(a.url);
+  return (
+    <li data-article-id={a.id} className="group list-in min-w-0" style={cascade(i)}>
+      <article className={cn(cardSurface, "tilt flex h-full flex-col")}>
+        <button
+          type="button"
+          onClick={() => onOpen(a.id)}
+          className={cn(
+            "flex h-full w-full cursor-pointer flex-col text-left transition-opacity duration-300 outline-none focus-visible:ring-2 focus-visible:ring-ring",
+            a.isRead && "opacity-75 group-hover:opacity-100",
+          )}
+        >
+          <div className={cn("relative aspect-[16/10] w-full shrink-0 overflow-hidden bg-muted", pendingImage && "animate-pulse")}>
+            {a.imageUrl ? (
+              <PreviewImage
+                key={a.imageUrl}
+                item={a}
+                className="absolute inset-0 size-full object-cover group-hover:scale-[1.06]"
+              />
+            ) : (
+              !pendingImage && (
+                <div className="flex size-full items-center justify-center">
+                  <FeedIcon src={a.feed.iconUrl} className="size-6 opacity-50" />
+                </div>
+              )
+            )}
+          </div>
+
+          <div className="flex min-w-0 flex-1 flex-col gap-1.5 p-3">
+            <div className="flex min-w-0 items-center gap-1.5 text-[0.6875rem] text-muted-foreground">
+              <UnreadDot read={a.isRead} collapse />
+              <FeedIcon src={a.feed.iconUrl} className="size-3" />
+              <span className="truncate">{showFeed ? a.feed.title : (a.author ?? a.feed.title)}</span>
+              <span aria-hidden>·</span>
+              <Time date={a.publishedAt} />
+              {loading && <Loader2 className="size-3 shrink-0 animate-spin" />}
+            </div>
+
+            <h3
+              className={cn(
+                "line-clamp-3 text-sm leading-snug tracking-tight",
+                a.isRead ? "font-medium text-muted-foreground" : "font-semibold text-foreground dark:font-medium",
+              )}
+            >
+              {a.title}
+              <HighlightMark item={a} />
+            </h3>
+
+            {(a.excerpt ?? a.snippet) && (
+              <p className="line-clamp-2 text-xs leading-relaxed text-muted-foreground">{a.excerpt ?? a.snippet}</p>
+            )}
+
+            <PriorityBadge item={a} threshold={50} />
+            <TagChips item={a} />
+          </div>
+        </button>
+        <RelatedSources item={a} onOpen={onOpen} className="px-4 pb-4" />
+
+        <CardActions article={a} onToggleRead={onToggleRead} onToggleSaved={onToggleSaved} className="top-2 right-2" />
+      </article>
+    </li>
+  );
+});
 
 /* ── Só texto: lista de leitura agrupada por dia ──────────────────────── */
 
@@ -426,72 +466,9 @@ function ArticleTextList({ items, loadingId, showFeed, timezone, onOpen, onToggl
             <span className="font-mono text-[0.625rem] text-muted-foreground/70">{group.items.length}</span>
           </h2>
 
-          <ul className="flex flex-col">
+          <ul className="flex flex-col gap-2">
             {group.items.map((a) => (
-              <li key={a.id} data-article-id={a.id} className="list-in" style={cascade(order.get(a.id) ?? 0)}>
-                <article
-                  className={cn(
-                    "group relative flex items-start gap-3 rounded-input px-3 py-3 transition-colors duration-200 hover:bg-accent focus-within:bg-accent",
-                    a.isRead && "opacity-75 hover:opacity-100",
-                  )}
-                >
-                  <UnreadDot read={a.isRead} className="mt-2" />
-
-                  <button
-                    type="button"
-                    onClick={() => onOpen(a.id)}
-                    className="flex min-w-0 flex-1 cursor-pointer items-start gap-4 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-accent rounded-sm"
-                  >
-                    {showFeed && (
-                      <span className="hidden w-40 shrink-0 items-center gap-2 pt-0.5 text-xs text-muted-foreground md:flex">
-                        <FeedIcon src={a.feed.iconUrl} className="size-3.5" />
-                        <span className="truncate">{a.feed.title}</span>
-                      </span>
-                    )}
-
-                    <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                      <span className="flex min-w-0 items-start gap-2 [&>svg]:mt-0.5">
-                        {showFeed && <FeedIcon src={a.feed.iconUrl} className="size-3.5 md:hidden" />}
-                        <span
-                          className={cn(
-                            "line-clamp-2 min-w-0 text-[0.9375rem] leading-snug tracking-tight text-pretty",
-                            a.isRead ? "text-muted-foreground" : "font-semibold text-foreground dark:font-medium",
-                          )}
-                        >
-                          {a.title}
-                          <HighlightMark item={a} />
-                        </span>
-                        {a.priorityScore !== null && a.priorityScore >= 70 && (
-                          <span
-                            title={a.priorityReason ?? undefined}
-                            className="inline-flex shrink-0 items-center gap-0.5 rounded-full border border-border px-1.5 text-[0.625rem] font-medium text-ai"
-                          >
-                            <Sparkles className="size-2.5" />
-                            <span className="font-mono">{a.priorityScore}</span>
-                          </span>
-                        )}
-                      </span>
-                      {(a.excerpt ?? a.snippet) && (
-                        <span className="mt-0.5 line-clamp-3 text-xs leading-relaxed text-muted-foreground">
-                          {!showFeed && a.author && <span className="text-foreground/70">{a.author} · </span>}
-                          {a.excerpt ?? a.snippet}
-                        </span>
-                      )}
-                    </span>
-                  </button>
-
-                  {/* Horário: dá lugar às ações no hover */}
-                  <span className="flex w-24 shrink-0 items-center justify-end gap-1.5 pt-0.5 text-xs text-muted-foreground tabular-nums transition-opacity duration-150 group-focus-within:opacity-0 group-hover:opacity-0">
-                    {loadingId === a.id && <Loader2 className="size-3 animate-spin" />}
-                    {a.isSaved && <SavedIcon className="size-3 fill-current text-foreground/70" />}
-                    <Time date={a.publishedAt} />
-                  </span>
-                  <div className="pointer-events-none absolute top-2 right-2 flex [&>*]:pointer-events-auto">
-                    <CardActions article={a} onToggleRead={onToggleRead} onToggleSaved={onToggleSaved} pinWhenSaved={false} className="static" />
-                  </div>
-                </article>
-                <RelatedSources item={a} onOpen={onOpen} className="pl-9" />
-              </li>
+              <TextItem key={a.id} item={a} index={Math.min(order.get(a.id) ?? 0, 12)} loading={loadingId === a.id} showFeed={showFeed} onOpen={onOpen} onToggleRead={onToggleRead} onToggleSaved={onToggleSaved} />
             ))}
           </ul>
         </section>
@@ -500,69 +477,145 @@ function ArticleTextList({ items, loadingId, showFeed, timezone, onOpen, onToggl
   );
 }
 
+const TextItem = memo(function TextItem({ item: a, index: i, loading, showFeed, onOpen, onToggleRead, onToggleSaved }: ItemProps) {
+  return (
+    <li data-article-id={a.id} className="list-in" style={cascade(i)}>
+      <article
+        className="group row-tile relative flex items-start gap-3 px-3 py-3"
+      >
+        <UnreadDot read={a.isRead} className="mt-2" />
+
+        <button
+          type="button"
+          onClick={() => onOpen(a.id)}
+          className="flex min-w-0 flex-1 cursor-pointer items-start gap-4 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-accent rounded-sm"
+        >
+          {showFeed && (
+            <span className="hidden w-28 shrink-0 items-center gap-2 pt-0.5 text-xs text-muted-foreground md:flex">
+              <FeedIcon src={a.feed.iconUrl} className="size-3.5" />
+              <span className="truncate">{a.feed.title}</span>
+            </span>
+          )}
+
+          <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+            <span className="flex min-w-0 items-start gap-2 [&>svg]:mt-0.5">
+              {showFeed && <FeedIcon src={a.feed.iconUrl} className="size-3.5 md:hidden" />}
+              <span
+                className={cn(
+                  "line-clamp-2 min-w-0 text-[0.9375rem] leading-snug tracking-tight text-pretty",
+                  a.isRead ? "text-muted-foreground" : "font-semibold text-foreground dark:font-medium",
+                )}
+              >
+                {a.title}
+                <HighlightMark item={a} />
+              </span>
+              {a.priorityScore !== null && a.priorityScore >= 70 && (
+                <span
+                  title={a.priorityReason ?? undefined}
+                  className="inline-flex shrink-0 items-center gap-0.5 rounded-full border border-border px-1.5 text-[0.625rem] font-medium text-ai"
+                >
+                  <Sparkles className="size-2.5" />
+                  <span className="font-mono">{a.priorityScore}</span>
+                </span>
+              )}
+            </span>
+            {(a.excerpt ?? a.snippet) && (
+              <span className="mt-0.5 line-clamp-3 text-xs leading-relaxed text-muted-foreground">
+                {!showFeed && a.author && <span className="text-foreground/70">{a.author} · </span>}
+                {a.excerpt ?? a.snippet}
+              </span>
+            )}
+          </span>
+        </button>
+
+        {/* Horário: dá lugar às ações no hover */}
+        <span className="flex w-24 shrink-0 items-center justify-end gap-1.5 pt-0.5 text-xs text-muted-foreground tabular-nums transition-opacity duration-150 group-focus-within:opacity-0 group-hover:opacity-0">
+          {loading && <Loader2 className="size-3 animate-spin" />}
+          {a.isSaved && <SavedIcon className="size-3 fill-current text-foreground/70" />}
+          <Time date={a.publishedAt} />
+        </span>
+        <div className="pointer-events-none absolute top-2 right-2 flex [&>*]:pointer-events-auto">
+          <CardActions article={a} onToggleRead={onToggleRead} onToggleSaved={onToggleSaved} pinWhenSaved={false} className="static" />
+        </div>
+      </article>
+      <RelatedSources item={a} onOpen={onOpen} className="pt-2 pl-9" />
+    </li>
+  );
+});
+
 /* ── Lista compacta (coluna ao lado do leitor) ────────────────────────── */
 
 function ArticleRows({ items, view, selectedId, loadingId, showFeed, onOpen }: Props) {
   const titlesOnly = view === "titles";
   return (
-    <ul className="divide-y divide-border">
-      {items.map((a, i) => {
-        const selected = a.id === selectedId;
-        const meta = (
-          <div className="flex min-w-0 items-center gap-1.5 text-[0.6875rem] text-muted-foreground">
-            {showFeed && (
-              <>
-                <FeedIcon src={a.feed.iconUrl} className="size-3.5" />
-                <span className="truncate">{a.feed.title}</span>
-                <span aria-hidden>·</span>
-              </>
-            )}
-            <Time date={a.publishedAt} />
-            {a.isSaved && <SavedIcon className="size-3 shrink-0 fill-current" />}
-            {loadingId === a.id && <Loader2 className="size-3 shrink-0 animate-spin" />}
-          </div>
-        );
-
-        return (
-          <li key={a.id} data-article-id={a.id} className={cn("list-in", selected && "bg-accent")} style={cascade(i)}>
-            <button
-              type="button"
-              onClick={() => onOpen(a.id)}
-              aria-current={selected ? "true" : undefined}
-              className={cn(
-                "group flex w-full cursor-pointer text-left transition-colors duration-200 hover:bg-accent",
-                selected && "bg-accent",
-                titlesOnly ? "items-center gap-3 px-4 py-2" : "gap-3 px-4 py-3",
-              )}
-            >
-              <UnreadDot read={a.isRead} className={cn("mt-1.5", titlesOnly && "hidden")} />
-              <div className="flex min-w-0 flex-1 flex-col gap-1">
-                {!titlesOnly && meta}
-                <p
-                  className={cn(
-                    "text-sm leading-snug",
-                    titlesOnly ? "truncate" : "line-clamp-2",
-                    a.isRead ? "text-muted-foreground" : "font-semibold text-foreground dark:font-medium",
-                  )}
-                >
-                  {a.title}
-                  <HighlightMark item={a} />
-                </p>
-                {!titlesOnly && a.snippet && <p className="line-clamp-2 text-xs text-muted-foreground">{a.snippet}</p>}
-                {!titlesOnly && <PriorityBadge item={a} />}
-                {!titlesOnly && <TagChips item={a} />}
-              </div>
-              {!titlesOnly && a.imageUrl && (
-                <span className="relative hidden size-16 shrink-0 overflow-hidden rounded-md bg-muted sm:block">
-                  <PreviewImage key={a.imageUrl} item={a} className="absolute inset-0 size-full object-cover" />
-                </span>
-              )}
-              {titlesOnly && <div className="hidden w-40 shrink-0 sm:block">{meta}</div>}
-            </button>
-            <RelatedSources item={a} onOpen={onOpen} className={cn("-mt-1 pt-0 pb-3 sm:px-4", !titlesOnly && "pl-[2.125rem] sm:pl-[2.125rem]")} />
-          </li>
-        );
-      })}
+    <ul className="flex flex-col gap-2 p-2.5">
+      {items.map((a, i) => (
+        <RowItem key={a.id} item={a} index={Math.min(i, 12)} selected={a.id === selectedId} titlesOnly={titlesOnly} loading={loadingId === a.id} showFeed={showFeed} onOpen={onOpen} />
+      ))}
     </ul>
   );
 }
+
+const RowItem = memo(function RowItem({
+  item: a,
+  index: i,
+  selected,
+  titlesOnly,
+  loading,
+  showFeed,
+  onOpen,
+}: Omit<ItemProps, "onToggleRead" | "onToggleSaved"> & { selected: boolean; titlesOnly: boolean }) {
+  const meta = (
+    <div className="flex min-w-0 items-center gap-1.5 text-[0.6875rem] text-muted-foreground">
+      {!titlesOnly && <UnreadDot read={a.isRead} collapse />}
+      {showFeed && (
+        <>
+          <FeedIcon src={a.feed.iconUrl} className="size-3.5" />
+          <span className="truncate">{a.feed.title}</span>
+          <span aria-hidden>·</span>
+        </>
+      )}
+      <Time date={a.publishedAt} />
+      {a.isSaved && <SavedIcon className="size-3 shrink-0 fill-current" />}
+      {loading && <Loader2 className="size-3 shrink-0 animate-spin" />}
+    </div>
+  );
+
+  return (
+    <li data-article-id={a.id} data-selected={selected || undefined} className="list-in row-tile" style={cascade(i)}>
+      <button
+        type="button"
+        onClick={() => onOpen(a.id)}
+        aria-current={selected ? "true" : undefined}
+        className={cn(
+          "group flex w-full cursor-pointer rounded-[inherit] text-left",
+          titlesOnly ? "items-center gap-3 px-3 py-2" : "gap-3 px-3 py-3",
+        )}
+      >
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
+          {!titlesOnly && meta}
+          <p
+            className={cn(
+              "text-sm leading-snug",
+              titlesOnly ? "truncate" : "line-clamp-2",
+              a.isRead ? "text-muted-foreground" : "font-semibold text-foreground dark:font-medium",
+            )}
+          >
+            {a.title}
+            <HighlightMark item={a} />
+          </p>
+          {!titlesOnly && a.snippet && <p className="line-clamp-2 text-xs text-muted-foreground">{a.snippet}</p>}
+          {!titlesOnly && <PriorityBadge item={a} />}
+          {!titlesOnly && <TagChips item={a} />}
+        </div>
+        {!titlesOnly && a.imageUrl && (
+          <span className="relative hidden size-16 shrink-0 overflow-hidden rounded-md bg-muted shadow-control sm:block">
+            <PreviewImage key={a.imageUrl} item={a} className="absolute inset-0 size-full object-cover" />
+          </span>
+        )}
+        {titlesOnly && <div className="hidden w-40 shrink-0 sm:block">{meta}</div>}
+      </button>
+      <RelatedSources item={a} onOpen={onOpen} className="-mt-1 px-3 pt-0 pb-3 sm:px-3" />
+    </li>
+  );
+});

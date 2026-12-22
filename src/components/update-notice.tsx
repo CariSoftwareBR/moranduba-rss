@@ -2,14 +2,17 @@
 
 import "@/lib/legacy-storage";
 import { ArrowUpCircle, ExternalLink, Loader2, X } from "lucide-react";
+import dynamic from "next/dynamic";
 import { Dialog } from "radix-ui";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useFormatter, useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { triggerUpdateAction } from "@/app/actions/updates";
 import type { UpdateInfo } from "@/lib/updates";
-import { Markdown } from "@/components/markdown";
 import { Button } from "@/components/ui/button";
+
+// Este aviso está em todas as páginas; o leitor de Markdown só baixa quando a janela abre.
+const Markdown = dynamic(() => import("@/components/markdown").then((m) => m.Markdown), { loading: () => null });
 
 const DISMISSED_KEY = "moranduba:dismissed-update";
 /** Quanto esperar o Moranduba RSS voltar com a versão nova antes de desistir de recarregar sozinho. */

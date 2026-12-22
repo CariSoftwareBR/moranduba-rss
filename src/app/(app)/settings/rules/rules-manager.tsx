@@ -103,7 +103,7 @@ export function RulesManager({
             <h2 className="eyebrow">{t("title")}</h2>
             <p className="mt-1 text-xs text-muted-foreground">{t("description")}</p>
           </div>
-          <Button size="sm" className="shrink-0" onClick={() => setEditing(newDraft())}>
+          <Button className="shrink-0" onClick={() => setEditing(newDraft())}>
             <Plus /> {t("add")}
           </Button>
         </div>
@@ -126,7 +126,7 @@ export function RulesManager({
           />
         )}
 
-        <Card className="divide-y divide-border p-0">
+        <Card className="divide-y divide-border/60 p-0">
           {rules.length === 0 && <p className="px-4 py-6 text-sm text-muted-foreground">{t("empty")}</p>}
           {rules.map((r) => (
             <div key={r.id} className="flex items-start gap-3 px-4 py-3">
@@ -157,7 +157,7 @@ export function RulesManager({
               <div className="flex shrink-0 items-center">
               <Button
                 variant="ghost"
-                size="icon-sm"
+                size="icon"
                 disabled={busyId === r.id}
                 title={`${t("applyExisting")} — ${t("applyExistingHint")}`}
                 aria-label={t("applyExisting")}
@@ -176,7 +176,7 @@ export function RulesManager({
               </Button>
               <Button
                 variant="ghost"
-                size="icon-sm"
+                size="icon"
                 aria-label={t("edit")}
                 title={t("edit")}
                 onClick={() => setEditing({ ...r, webhookUrl: "" })}
@@ -185,7 +185,7 @@ export function RulesManager({
               </Button>
               <Button
                 variant="ghost"
-                size="icon-sm"
+                size="icon"
                 aria-label={t("delete")}
                 title={t("delete")}
                 onClick={() => {
@@ -307,7 +307,6 @@ function RuleEditor({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <legend className="text-xs font-medium">{t("conditions")}</legend>
             <Combobox
-              size="sm"
               searchable={false}
               className="w-auto"
               aria-label={t("match")}
@@ -325,7 +324,6 @@ function RuleEditor({
               className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-center gap-2 sm:grid-cols-[minmax(0,8rem)_minmax(0,9rem)_minmax(0,1fr)_auto] max-sm:rounded-input max-sm:border max-sm:border-border max-sm:p-2"
             >
               <Combobox
-                size="sm"
                 searchable={false}
                 aria-label={t("field")}
                 value={c.field}
@@ -333,7 +331,6 @@ function RuleEditor({
                 options={RULE_FIELDS.map((f) => ({ value: f, label: t(`fields.${f}`) }))}
               />
               <Combobox
-                size="sm"
                 searchable={false}
                 aria-label={t("operator")}
                 value={c.op}
@@ -342,7 +339,7 @@ function RuleEditor({
               />
               <Input
                 aria-label={t("value")}
-                className="h-7 text-xs max-sm:order-last max-sm:col-span-3"
+                className="h-9 text-xs max-sm:order-last max-sm:col-span-3"
                 value={c.value}
                 type={c.field === "score" ? "number" : "text"}
                 min={c.field === "score" ? 0 : undefined}
@@ -355,7 +352,7 @@ function RuleEditor({
               <Button
                 type="button"
                 variant="ghost"
-                size="icon-sm"
+                size="icon"
                 aria-label={t("removeCondition")}
                 disabled={draft.conditions.length === 1}
                 onClick={() => set("conditions", draft.conditions.filter((_, j) => j !== i))}
@@ -365,7 +362,7 @@ function RuleEditor({
             </div>
           ))}
           <div>
-            <Button type="button" variant="ghost" size="sm" disabled={draft.conditions.length >= 10} onClick={() => set("conditions", [...draft.conditions, EMPTY_CONDITION])}>
+            <Button type="button" variant="ghost" disabled={draft.conditions.length >= 10} onClick={() => set("conditions", [...draft.conditions, EMPTY_CONDITION])}>
               <Plus /> {t("addCondition")}
             </Button>
           </div>
@@ -417,7 +414,6 @@ function RuleEditor({
               <Button
                 type="button"
                 variant="ghost"
-                size="sm"
                 disabled={testing || (!draft.webhookUrl && !draft.webhookMasked)}
                 onClick={async () => {
                   setTesting(true);
@@ -453,6 +449,7 @@ function RuleEditor({
           <Button
             type="button"
             variant="ghost"
+            size="lg"
             disabled={pending}
             onClick={() =>
               start(async () => {
@@ -464,10 +461,10 @@ function RuleEditor({
           >
             <FlaskConical /> {t("preview")}
           </Button>
-          <Button type="button" variant="ghost" onClick={onDone} disabled={pending}>
+          <Button type="button" variant="ghost" size="lg" onClick={onDone} disabled={pending}>
             {t("cancel")}
           </Button>
-          <Button type="submit" variant="primary" disabled={pending}>
+          <Button type="submit" variant="primary" size="lg" disabled={pending}>
             {pending && <Loader2 className="animate-spin" />} {t("save")}
           </Button>
         </div>

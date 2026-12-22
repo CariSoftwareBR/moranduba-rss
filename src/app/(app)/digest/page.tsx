@@ -4,7 +4,6 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { db } from "@/lib/db";
 import { getUserSettings } from "@/lib/app-settings";
 import { requireUser } from "@/lib/session";
-import { cn } from "@/lib/utils";
 import { DigestView } from "./digest-view";
 import { formatShortDay, formatTime } from "./format";
 
@@ -28,8 +27,8 @@ export default async function DigestPage({ searchParams }: PageProps<"/digest">)
 
   return (
     <div className="flex h-full min-h-0">
-      <section className="hidden w-72 shrink-0 flex-col border-r border-border xl:flex">
-        <div className="border-b border-border px-4 py-3">
+      <section className="hidden w-72 shrink-0 flex-col bg-sidebar/50 xl:flex">
+        <div className="px-4 pt-4 pb-2">
           <p className="eyebrow flex items-center gap-1.5">
             <Sparkles className="size-3 text-ai" /> {t("eyebrow")}
           </p>
@@ -38,7 +37,7 @@ export default async function DigestPage({ searchParams }: PageProps<"/digest">)
           {digests.length === 0 ? (
             <p className="px-4 py-3 text-xs text-muted-foreground">{t("none")}</p>
           ) : (
-            <ul className="divide-y divide-border">
+            <ul className="flex flex-col gap-2 p-2.5">
               {digests.map((d) => {
                 const active = d.id === current?.id;
                 return (
@@ -46,7 +45,8 @@ export default async function DigestPage({ searchParams }: PageProps<"/digest">)
                     <Link
                       href={`/digest?id=${d.id}`}
                       aria-current={active || undefined}
-                      className={cn("flex flex-col gap-0.5 px-4 py-3 transition-colors duration-200 hover:bg-accent", active && "bg-accent")}
+                      data-selected={active || undefined}
+                      className="row-tile flex flex-col gap-0.5 px-3.5 py-2.5"
                     >
                       <span className="text-sm font-medium text-foreground">{formatShortDay(d.createdAt, locale, settings.timezone)}</span>
                       <span className="text-xs text-muted-foreground">{formatTime(d.createdAt, locale, settings.timezone)}</span>

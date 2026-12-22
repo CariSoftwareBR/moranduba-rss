@@ -65,8 +65,8 @@ typography:
     lineHeight: 20px
 rounded:
   none: 0px
-  button: 4px
-  control: 6px
+  button: 8px
+  control: 8px
   sm: 8px
   pill: 9999px
 spacing:
@@ -118,13 +118,13 @@ components:
 
 **North Star: "Sala escura"**
 
-O tema Dark é um canvas quase preto (`#0a0a0a`) de ponta a ponta, contornos hairline e pílulas translúcidas como vocabulário interativo. É contido e técnico: nada de gradientes de fundo, nada de sombras. Texto branco sobre preto, com Geist em peso regular e rótulos Geist Mono em caixa alta.
+O tema Dark é um canvas quase preto (`#0a0a0a`) de ponta a ponta, contornos hairline e pílulas translúcidas como vocabulário interativo. É contido e técnico: a página é lisa, e só os controles e cartões têm um relevo leve, com luz vinda de cima. Texto branco sobre preto, com Geist em peso regular e rótulos Geist Mono em caixa alta.
 
 **Key Characteristics:**
 - Canvas único quase preto; cartões e painéis em `canvas-card` com borda hairline.
-- Botões com canto de `4px` e borda branca translúcida; o único botão preenchido (branco) é a ação primária da tela.
+- Botões com canto de `8px` e borda branca translúcida; o único botão preenchido (branco) é a ação primária da tela.
 - Rótulos de seção, metadados e contadores em Geist Mono caixa alta com tracking positivo.
-- Sem sombras: elevação apenas por borda e mudança tonal.
+- Relevo leve: fio de luz na borda de cima, clareado sutil (`sheen`) e sombra preta embaixo.
 - Paleta de acentos (laranja, roxo, violeta, azul) usada com parcimônia: cores de pastas, badges de prioridade da IA, ícones.
 
 ## Colors
@@ -163,36 +163,42 @@ O tema Dark é um canvas quase preto (`#0a0a0a`) de ponta a ponta, contornos hai
 
 | Nível | Tratamento | Uso |
 |---|---|---|
-| 0 — Flat | sem borda | fundo, sidebar |
+| 0 — Flat | sem borda | fundo da página; a sidebar é um tom acima (`#111215`) |
 | 1 — Hairline | 1px `hairline` | cartões, leitor, inputs, diálogos |
+| Afundado | `shadow-well` | campos, trilhos de abas e interruptores |
+| Controle | `shadow-control` + `sheen` | botões, item ativo do menu, aba escolhida |
+| Linha | `row-tile` (`shadow-row`) | linhas de lista e destaques; a escolhida afunda |
+| Cartão | `shadow-raised` + `sheen` | cartões parados, resumo de IA |
+| Suspenso | `shadow-card` | hover de cartões, menus, diálogos, manchete |
 
-Nenhuma sombra.
+A luz vem sempre de cima. No hover, cartões da grade e fotos da Capa inclinam 4° (`tilt`), menos com movimento reduzido.
 
 ## Shapes
-- `4px` para botões.
-- `6px` para inputs, comboboxes e controles segmentados.
-- `8px` para cartões e linhas selecionadas.
+- `8px` para botões, inputs, comboboxes e controles segmentados.
+- `12px` para linhas de lista (`row-tile`).
+- `16px` para cartões.
 - `9999px` para chips e interruptores.
 
 ## Components
 
-- **Button primary:** canto de `4px`, fundo branco, texto `#0a0a0a`; uma por tela.
-- **Button outline:** canto de `4px`, transparente, borda `outline`, hover `outline-hover`.
+- **Button primary:** canto de `8px`, fundo branco com relevo (`shadow-primary`), texto `#0a0a0a`; uma por tela.
+- **Button outline:** canto de `8px`, superfície em relevo, borda `outline`, hover `outline-hover`; afunda ao clicar.
 - **Input:** `canvas-soft`, borda hairline, foco com borda `outline-hover`.
-- **Card / Reader:** `canvas-card`, borda hairline, raio 8px.
-- **Sidebar row:** transparente; ativo em `canvas-soft` com indicador branco de 2px à esquerda.
+- **Card / Reader:** `canvas-card`, borda hairline, raio 16px.
+- **Sidebar row:** transparente; ativo em `#202329` com relevo, com indicador branco de 2px à esquerda.
 - **Eyebrow mono:** rótulos de seção ("FEEDS", "PASTAS", "HOJE").
 
 ## Do's and Don'ts
 
 ### Do
 - Manter o canvas `#0a0a0a` como única superfície de página.
-- Botões com canto de `4px`; pílulas só em chips.
+- Botões com canto de `8px`; pílulas só em chips.
 - Combinar Geist (sentence case) com Geist Mono UPPERCASE nos rótulos.
 - Bordas translúcidas nos botões outline.
 
 ### Don't
-- Sombras em cartões.
+- Traços entre barra lateral, lista, leitor e cabeçalhos: separar por tom, sombra e espaço.
+- Sombras soltas: usar só os níveis de `globals.css`.
 - Botões preenchidos em excesso.
-- Gradientes de fundo ou brilhos.
+- Gradientes no fundo da página ou brilhos coloridos.
 - Negrito em títulos de display.
