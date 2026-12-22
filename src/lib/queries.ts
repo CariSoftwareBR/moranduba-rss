@@ -1,7 +1,7 @@
 import "server-only";
 import type { Prisma } from "@/generated/prisma/client";
 import { getLocale } from "next-intl/server";
-import { db, icontains } from "@/lib/db";
+import { articleTextMatches, db } from "@/lib/db";
 import { localizeError } from "@/lib/localized-error";
 import { semanticSearch } from "@/lib/ai/embeddings";
 import { getUserSettings } from "@/lib/app-settings";
@@ -176,14 +176,14 @@ const cursorOf = (item: { id: string; publishedAt: Date; priorityScore?: number 
 export async function listArticles(
   userId: string,
   scope: ArticleScope,
-  opts: { unreadOnly?: boolean; cursor?: ListCursor | null; query?: string } = {},
+  opts: { unreadOnly?: boolean; cursor?: ListCursor | null; query?: string; semantic?: boolean } = {},
 ) {
   const unreadOnly = opts.unreadOnly ?? scope.kind !== "saved";
   const base: Prisma.ArticleWhereInput = {
     AND: [await articleScopeWhere(userId, scope), unreadOnly ? { NOT: { states: { some: { userId, isRead: true } } } } : {}],
   };
   const where: Prisma.ArticleWhereInput = {
-    AND: [base, opts.query ? { OR: [{ title: icontains(opts.query) }, { snippet: icontains(opts.query) }] } : {}],
+    AND: [base, opts.query ? articleTextMatches(opts.query) : {}],
   };
   const cursor = opts.cursor ?? null;
   const { groupStories } = await getUserSettings(userId);
@@ -194,7 +194,7 @@ export async function listArticles(
    * do escopo mais parecidos com a consulta (se o admin ligou a busca semântica).
    */
   const withSemantic = async (items: ArticleListItem[]) => {
-    if (!opts.query || cursor) return items;
+    if (!opts.query || opts.semantic === false || cursor) return items;
     const matches = await semanticSearch(opts.query, base).catch((err) => {
       console.error("[semantic]", err instanceof Error ? err.message : err);
       return null;

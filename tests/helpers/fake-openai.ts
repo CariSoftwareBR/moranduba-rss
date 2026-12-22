@@ -8,12 +8,15 @@ import type { AddressInfo } from "node:net";
 export async function startFakeOpenAI(opts: {
   answer?: (body: { messages: { role: string; content: unknown }[] }) => string;
   embed?: (text: string) => number[];
+  /** Pausa entre os pedaços do streaming, para testar a interrupção no meio. */
+  chunkDelayMs?: number;
 }) {
+  let interrupted = 0;
   const requests: { path: string; body: Record<string, unknown> }[] = [];
   const server: Server = createServer((req, res) => {
     let raw = "";
     req.on("data", (chunk) => (raw += chunk));
-    req.on("end", () => {
+    req.on("end", async () => {
       const body = raw ? JSON.parse(raw) : {};
       requests.push({ path: req.url ?? "", body });
       if (req.url?.endsWith("/embeddings")) {
@@ -44,7 +47,17 @@ export async function startFakeOpenAI(opts: {
         `data: ${JSON.stringify({ id: "c1", object: "chat.completion.chunk", created: 0, model: body.model, choices: [{ index: 0, delta, finish_reason: finish }] })}\n\n`;
       res.setHeader("content-type", "text/event-stream");
       res.write(chunk({ role: "assistant", content: "" }, null));
-      for (let i = 0; i < text.length; i += 8) res.write(chunk({ content: text.slice(i, i + 8) }, null));
+      let closed = false;
+      res.on("close", () => {
+        if (res.writableEnded) return;
+        closed = true;
+        interrupted++;
+      });
+      for (let i = 0; i < text.length && !closed; i += 8) {
+        res.write(chunk({ content: text.slice(i, i + 8) }, null));
+        if (opts.chunkDelayMs) await new Promise((resolve) => setTimeout(resolve, opts.chunkDelayMs));
+      }
+      if (closed) return;
       res.write(chunk({}, "stop"));
       res.end("data: [DONE]\n\n");
     });
@@ -53,6 +66,8 @@ export async function startFakeOpenAI(opts: {
   return {
     baseUrl: `http://127.0.0.1:${(server.address() as AddressInfo).port}/v1`,
     requests,
+    /** Quantas respostas o cliente cortou antes do fim. */
+    interrupted: () => interrupted,
     close: () => new Promise<void>((resolve) => server.close(() => resolve())),
   };
 }

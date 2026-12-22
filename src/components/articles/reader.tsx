@@ -15,6 +15,7 @@ import {
   MessageSquare,
   MoveHorizontal,
   Sparkles,
+  Square,
   X,
 } from "lucide-react";
 import Link from "next/link";
@@ -22,6 +23,7 @@ import { toast } from "sonner";
 import { useLocale, useTranslations } from "next-intl";
 import type { ArticleDetail } from "@/lib/queries";
 import { createThreadAction } from "@/app/actions/chat";
+import { StoppableRequest } from "@/lib/stoppable-request";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { FeedIcon } from "@/components/feed-icon";
@@ -40,6 +42,16 @@ async function loadFullContent(articleId: string): Promise<{ html?: string; erro
 function visibleTextLength(html: string | null): number {
   if (!html) return 0;
   return new DOMParser().parseFromString(html, "text/html").body.textContent?.trim().length ?? 0;
+}
+
+/** Lado direito do botão enquanto a IA gera: mostra que clicar de novo interrompe. */
+function StopHint({ label }: { label: string }) {
+  return (
+    <span className="ml-1 flex items-center gap-1 border-l border-ai/25 pl-2 text-[0.6875rem] font-semibold">
+      <Square className="size-2.5 fill-current" />
+      {label}
+    </span>
+  );
 }
 
 export function Reader({
@@ -101,6 +113,8 @@ export function Reader({
   const [audioSource, setAudioSource] = useState<"article" | "summary">("article");
   const [generatingAudioSource, setGeneratingAudioSource] = useState<"article" | "summary" | null>(null);
   const audioRequest = useRef<AbortController | null>(null);
+  const summaryRequest = useRef<StoppableRequest | null>(null);
+  const translationRequest = useRef<StoppableRequest | null>(null);
   const [chatPending, startChat] = useTransition();
   const [qaOpen, setQaOpen] = useState(false);
   const [readerWidth, setReaderWidth] = useReaderWidth();
@@ -163,6 +177,8 @@ export function Reader({
   async function streamAiText(
     endpoint: string,
     force: boolean,
+    activeRequest: React.RefObject<StoppableRequest | null>,
+    previous: { text: string | null; meta: SummaryMeta | null },
     setText: (v: string | null) => void,
     setMeta: (v: SummaryMeta | null) => void,
     setBusy: (v: boolean) => void,
@@ -171,11 +187,16 @@ export function Reader({
     setReaderError(null);
     setBusy(true);
     setText("");
+    const controller = new StoppableRequest();
+    activeRequest.current = controller;
+    let text = "";
+    let frame: number | null = null;
     try {
       const res = await fetch(endpoint, {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ articleId: article.id, force }),
+        signal: controller.signal,
       });
       if (!res.ok) {
         const data = (await res.json().catch(() => ({}))) as { error?: string };
@@ -184,8 +205,6 @@ export function Reader({
       setMeta({ model: res.headers.get("x-model"), cached: res.headers.get("x-cached") === "1" });
       const reader = res.body!.getReader();
       const decoder = new TextDecoder();
-      let text = "";
-      let frame: number | null = null;
       let pendingText = "";
       const renderNextFrame = (value: string) => {
         pendingText = value;
@@ -206,17 +225,30 @@ export function Reader({
       setText(text);
       if (!text.trim()) throw new Error(t("errors.emptyModelResponse"));
     } catch (err) {
+      if (frame !== null) window.cancelAnimationFrame(frame);
+      if (controller.signal.aborted) {
+        // Parou: volta o texto anterior, se havia; senão fica o que já chegou (ou fecha o painel).
+        if (!previous.text && text.trim()) setText(text);
+        else {
+          setText(previous.text);
+          setMeta(previous.meta);
+        }
+        return;
+      }
       const message = err instanceof Error ? err.message : t(fallbackErrorKey);
       setText(null);
       setReaderError(message);
       toast.error(message);
     } finally {
+      if (activeRequest.current === controller) activeRequest.current = null;
       setBusy(false);
     }
   }
 
-  const summarize = (force = false) => streamAiText("/api/ai/summarize", force, setSummary, setSummaryMeta, setSummarizing, "errors.summarizeFailed");
-  const translate = (force = false) => streamAiText("/api/ai/translate", force, setTranslation, setTranslationMeta, setTranslating, "errors.translateFailed");
+  const summarize = (force = false) => streamAiText("/api/ai/summarize", force, summaryRequest, { text: summary, meta: summaryMeta }, setSummary, setSummaryMeta, setSummarizing, "errors.summarizeFailed");
+  const translate = (force = false) => streamAiText("/api/ai/translate", force, translationRequest, { text: translation, meta: translationMeta }, setTranslation, setTranslationMeta, setTranslating, "errors.translateFailed");
+  const stopSummary = () => summaryRequest.current?.stop();
+  const stopTranslation = () => translationRequest.current?.stop();
 
   function toggleFull() {
     setReaderError(null);
@@ -332,13 +364,27 @@ export function Reader({
               </p>
             )}
             <div className="flex flex-wrap gap-2">
-              <Button size="sm" onClick={() => summarize(false)} disabled={!aiEnabled || summarizing} title={aiEnabled ? undefined : t("reader.configureAi")}>
+              <Button
+                size="sm"
+                onClick={() => (summarizing ? stopSummary() : summarize(false))}
+                disabled={!aiEnabled}
+                title={!aiEnabled ? t("reader.configureAi") : summarizing ? t("reader.stopSummary") : undefined}
+                aria-label={summarizing ? t("reader.stopSummary") : undefined}
+              >
                 <Sparkles className={cn("text-ai", summarizing && "animate-[ai-twinkle_1.6s_ease-in-out_infinite]")} />
                 {summarizing ? t("reader.summarizing") : t("reader.summarize")}
+                {summarizing && <StopHint label={t("reader.stop")} />}
               </Button>
-              <Button size="sm" onClick={() => translate(false)} disabled={!aiEnabled || translating} title={aiEnabled ? undefined : t("reader.configureAi")}>
+              <Button
+                size="sm"
+                onClick={() => (translating ? stopTranslation() : translate(false))}
+                disabled={!aiEnabled}
+                title={!aiEnabled ? t("reader.configureAi") : translating ? t("reader.stopTranslation") : undefined}
+                aria-label={translating ? t("reader.stopTranslation") : undefined}
+              >
                 {translating ? <Loader2 className="animate-spin text-ai" /> : <Languages className="text-ai" />}
                 {translating ? t("reader.translating") : t("reader.translate")}
+                {translating && <StopHint label={t("reader.stop")} />}
               </Button>
               <Button
                 size="sm"
@@ -413,6 +459,7 @@ export function Reader({
               text={summary}
               streaming={summarizing}
               meta={summaryMeta}
+              onStop={stopSummary}
               onRegenerate={() => summarize(true)}
               onClose={() => setSummary(null)}
               onGenerateAudio={ttsEnabled ? () => generateAudio("summary") : undefined}
@@ -428,6 +475,7 @@ export function Reader({
               text={translation}
               streaming={translating}
               meta={translationMeta}
+              onStop={stopTranslation}
               onRegenerate={() => translate(true)}
               onClose={() => setTranslation(null)}
             />

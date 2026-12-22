@@ -2,6 +2,7 @@ import "server-only";
 import { PrismaClient } from "@/generated/prisma/client";
 import { readDatabaseProvider, readDatabaseUrl, type DatabaseProvider } from "@/lib/env";
 import { lazyObject } from "@/lib/lazy";
+import { normalizeText } from "@/lib/search-text";
 
 let provider: DatabaseProvider | undefined;
 
@@ -40,10 +41,21 @@ export const db = lazyObject<PrismaClient>(() => {
 });
 
 /** Filtro `contains` case-insensitive portável (SQLite já é insensível para ASCII). */
-export function icontains(value: string) {
+function icontains(value: string) {
   return getDbProvider() === "postgresql"
     ? { contains: value, mode: "insensitive" as const }
     : { contains: value };
+}
+
+/**
+ * Artigos com a consulta no título ou no resumo, sem diferenciar acentos nem caixa. As colunas
+ * originais cobrem artigos antigos com letras que a migration de `searchText` não converteu.
+ */
+export function articleTextMatches(query: string) {
+  const normalized = normalizeText(query);
+  return {
+    OR: [...(normalized ? [{ searchText: { contains: normalized } }] : []), { title: icontains(query) }, { snippet: icontains(query) }],
+  };
 }
 
 /** Ajustes de SQLite para concorrência com poucos usuários. */

@@ -213,7 +213,9 @@
     "empty": {
       "saved": "No saved articles.",
       "allRead": "All caught up. ✓",
-      "none": "No articles found."
+      "none": "No articles found.",
+      "search": "No results for “{query}”.",
+      "searchUnread": "No results for “{query}” among unread articles."
     },
     "refreshFeed": "Refresh feed",
     "showAll": "Show all",
@@ -242,6 +244,9 @@
       "wide": "Wide"
     },
     "reader": {
+      "stop": "Stop",
+      "stopSummary": "Stop summary",
+      "stopTranslation": "Stop translation",
       "back": "Back (Esc)",
       "previous": "Previous (k)",
       "next": "Next (j)",
@@ -280,6 +285,7 @@
       "unsupported": "Your browser cannot play this audio."
     },
     "summary": {
+      "stop": "Stop",
       "title": "AI summary",
       "listen": "Listen to summary",
       "generatingAudio": "Generating summary audio…",
@@ -295,6 +301,7 @@
       "copyFailed": "Could not copy."
     },
     "translate": {
+      "stop": "Stop",
       "title": "AI translation",
       "writing": "Translating…",
       "reading": "Reading the article…",
@@ -328,6 +335,7 @@
     "highlighted": "Highlighted by a rule",
     "moreSources": "{count, plural, one {+# source} other {+# sources}}",
     "qa": {
+      "stop": "Stop",
       "title": "Questions about this article",
       "placeholder": "Ask something about the article…",
       "send": "Send",

@@ -1,6 +1,7 @@
 import "server-only";
 import { db } from "@/lib/db";
 import { accessibleArticles } from "@/lib/article-state";
+import { articleSearchText } from "@/lib/search-text";
 import { stripHtml, truncate } from "@/lib/utils";
 import { privateFeedsAllowed } from "./net";
 import { extractPage } from "./extract";
@@ -72,16 +73,18 @@ export async function saveLink(userId: string, rawUrl: string, feedTitle: string
   const page = await extractPage(url, { allowPrivateNetwork: privateFeedsAllowed() });
   const host = new URL(page.url).hostname.replace(/^www\./, "");
   const text = page.excerpt ?? (page.html ? truncate(stripHtml(page.html), 280) : null);
+  const title = page.title || host;
   const article = await db.article.create({
     data: {
       feedId: feed.id,
       guid: url,
       url: page.url,
-      title: page.title || host,
+      title,
       author: page.byline ?? page.siteName ?? host,
       contentHtml: page.html,
       fullContentHtml: page.html,
       snippet: text,
+      searchText: articleSearchText({ title, snippet: text }),
       imageUrl: page.imageUrl ?? "",
       publishedAt: new Date(),
       ref: { create: {} },

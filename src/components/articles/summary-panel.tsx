@@ -1,6 +1,6 @@
 "use client";
 
-import { AudioLines, Check, Copy, Headphones, Languages, RotateCcw, Sparkles, X } from "lucide-react";
+import { AudioLines, Check, Copy, Headphones, Languages, RotateCcw, Sparkles, Square, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { useTranslations } from "next-intl";
@@ -17,6 +17,7 @@ export function SummaryPanel({
   text,
   streaming,
   meta,
+  onStop,
   onRegenerate,
   onClose,
   onGenerateAudio,
@@ -28,6 +29,8 @@ export function SummaryPanel({
   text: string;
   streaming: boolean;
   meta: SummaryMeta | null;
+  /** Interrompe a geração em andamento. */
+  onStop: () => void;
   onRegenerate: () => void;
   onClose: () => void;
   onGenerateAudio?: () => void;
@@ -91,6 +94,12 @@ export function SummaryPanel({
           )}
         </div>
 
+        {streaming && (
+          <Button variant="ghost" size="sm" onClick={onStop}>
+            <Square className="size-3 fill-current" />
+            {t("stop")}
+          </Button>
+        )}
         {!streaming && text && (
           <div className="flex animate-[ai-fade-in_240ms_ease-out] items-center">
             {onGenerateAudio && (

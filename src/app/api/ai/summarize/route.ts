@@ -7,6 +7,7 @@ import { getApiUser } from "@/lib/session";
 import { getUserSettings } from "@/lib/app-settings";
 import { resolveModel } from "@/lib/ai/providers";
 import { answerInLanguage, articleText, errorMessage, languageInstruction } from "@/lib/ai/content";
+import { aiStreamHeaders } from "@/lib/ai/stream";
 import { aiQuotaResponse, allowSharedAiCall } from "@/lib/ai/quota";
 
 const body = z.object({ articleId: z.string(), force: z.boolean().optional() });
@@ -53,6 +54,8 @@ export async function POST(request: Request) {
 
   const result = streamText({
     model: resolved.model,
+    // "Parar" no leitor fecha a requisição: interrompe também a geração no provedor.
+    abortSignal: request.signal,
     instructions: `${languageInstruction(settings.language)}
 Você resume artigos para um leitor de RSS, em Markdown.
 Formato: uma frase TL;DR em negrito, depois 3 a 6 tópicos curtos com os pontos principais. Se houver números, datas ou nomes relevantes, mantenha-os. Não invente nada que não esteja no texto.
@@ -60,7 +63,8 @@ Traduza o conteúdo ao resumir: o resumo sai no idioma pedido acima, nunca no id
     prompt: answerInLanguage(settings.language, articleText(article)),
     maxOutputTokens: 800,
     onFinish: async ({ text }) => {
-      if (!text.trim()) return;
+      // Texto interrompido pela metade não vai para o cache.
+      if (request.signal.aborted || !text.trim()) return;
       await db.articleSummary.upsert({
         where: { articleId_providerId_userId_model_language_kind: cacheKey },
         create: { ...cacheKey, content: text },
@@ -70,12 +74,5 @@ Traduza o conteúdo ao resumir: o resumo sai no idioma pedido acima, nunca no id
     onError: ({ error }) => console.error("[ai:summarize]", errorMessage(error)),
   });
 
-  return result.toTextStreamResponse({
-    headers: {
-      "x-model": resolved.modelId,
-      "cache-control": "no-cache, no-transform",
-      "content-encoding": "identity",
-      "x-accel-buffering": "no",
-    },
-  });
+  return result.toTextStreamResponse({ headers: aiStreamHeaders(resolved.modelId) });
 }

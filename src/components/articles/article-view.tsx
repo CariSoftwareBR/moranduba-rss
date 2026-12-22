@@ -9,18 +9,20 @@ import { normalizeListView } from "@/lib/list-view";
 import { localizeError } from "@/lib/localized-error";
 import { listTags } from "@/lib/tags";
 
-type Search = { unread?: string; q?: string; a?: string };
+type Search = { unread?: string; q?: string; live?: string; a?: string };
 
 /** Página de listagem genérica (Hoje, Todos, Salvos, Feed, Pasta). */
 export async function ArticleView({ scope, searchParams }: { scope: ArticleScope; searchParams: Promise<Search> }) {
   const [user, params, t] = await Promise.all([requireUser(), searchParams, getTranslations("articles.scopes")]);
   const unreadOnly = scope.kind === "saved" ? params.unread === "1" : params.unread !== "0";
   const query = params.q?.trim() || undefined;
+  // Busca ao digitar: só por palavra. A busca por assunto chama o provedor de IA e espera o Enter.
+  const live = params.live === "1";
 
   // Tudo em paralelo: a listagem de um escopo que não é do usuário já vem vazia (filtra por assinatura).
   const [header, initial, settings, selected, providers, ttsProviders, tags, locale] = await Promise.all([
     scopeHeader(user.id, scope, { today: t("today"), all: t("all"), saved: t("saved") }),
-    listArticles(user.id, scope, { unreadOnly, query }),
+    listArticles(user.id, scope, { unreadOnly, query, semantic: !live }),
     getUserSettings(user.id),
     params.a ? getArticle(user.id, params.a) : null,
     db.aiProvider.count({ where: { enabled: true, OR: [{ userId: user.id }, { userId: null }] } }),
@@ -32,7 +34,7 @@ export async function ArticleView({ scope, searchParams }: { scope: ArticleScope
 
   return (
     <ArticleWorkspace
-      key={`${JSON.stringify(scope)}|${unreadOnly}|${query ?? ""}`}
+      key={`${JSON.stringify(scope)}|${unreadOnly}|${query ?? ""}|${live}`}
       scope={scope}
       title={header.title}
       initial={initial}

@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { getLocale, getTranslations } from "next-intl/server";
 import { z } from "zod";
 import { accessibleArticles } from "@/lib/article-state";
-import { db, icontains } from "@/lib/db";
+import { articleTextMatches, db } from "@/lib/db";
 import { getApiUser } from "@/lib/session";
 import { getUserSettings } from "@/lib/app-settings";
 import { resolveModel } from "@/lib/ai/providers";
@@ -76,7 +76,7 @@ export async function POST(request: Request) {
         const scope = { ...subscribed, ...(days ? { publishedAt: { gte: new Date(Date.now() - days * 86400000) } } : {}) };
         const select = { id: true, title: true, snippet: true, publishedAt: true, url: true, feed: { select: { title: true } } } as const;
         const byWord = await db.article.findMany({
-          where: { ...scope, OR: [{ title: icontains(query) }, { snippet: icontains(query) }] },
+          where: { ...scope, ...articleTextMatches(query) },
           select,
           orderBy: { publishedAt: "desc" },
           take: 15,

@@ -6,6 +6,7 @@ import { getApiUser } from "@/lib/session";
 import { getUserSettings } from "@/lib/app-settings";
 import { resolveModel } from "@/lib/ai/providers";
 import { articleText, errorMessage, languageInstruction } from "@/lib/ai/content";
+import { aiStreamHeaders } from "@/lib/ai/stream";
 import { aiQuotaResponse, allowSharedAiCall } from "@/lib/ai/quota";
 import { accessibleArticles } from "@/lib/article-state";
 
@@ -44,6 +45,7 @@ export async function POST(request: Request) {
 
   const result = streamText({
     model: resolved.model,
+    abortSignal: request.signal,
     instructions: `Você responde perguntas de um leitor sobre o artigo abaixo, em Markdown curto e direto.
 Baseie-se no artigo. Se a resposta não estiver nele, diga isso claramente antes de complementar com conhecimento geral, e deixe explícito o que não veio do artigo. Não invente citações nem números.
 ${languageInstruction(settings.language)}
@@ -56,7 +58,5 @@ ${articleText(article, 20000)}
     onError: ({ error }) => console.error("[ai:ask]", errorMessage(error)),
   });
 
-  return result.toTextStreamResponse({
-    headers: { "x-model": resolved.modelId, "cache-control": "no-cache, no-transform", "content-encoding": "identity", "x-accel-buffering": "no" },
-  });
+  return result.toTextStreamResponse({ headers: aiStreamHeaders(resolved.modelId) });
 }

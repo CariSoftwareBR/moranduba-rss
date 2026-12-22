@@ -1,11 +1,12 @@
 "use client";
 
-import { Loader2, MessageSquare, MessagesSquare, Send, X } from "lucide-react";
+import { Loader2, MessageSquare, MessagesSquare, Send, Square, X } from "lucide-react";
 import { useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Markdown } from "@/components/markdown";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { StoppableRequest } from "@/lib/stoppable-request";
 import { cn } from "@/lib/utils";
 
 type Turn = { role: "user" | "assistant"; content: string };
@@ -29,7 +30,7 @@ export function ArticleQA({
   const [question, setQuestion] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const abort = useRef<AbortController | null>(null);
+  const abort = useRef<StoppableRequest | null>(null);
 
   async function ask(text: string) {
     const q = text.trim();
@@ -39,8 +40,9 @@ export function ArticleQA({
     const history = turns;
     setTurns([...history, { role: "user", content: q }, { role: "assistant", content: "" }]);
     setBusy(true);
-    const controller = new AbortController();
+    const controller = new StoppableRequest();
     abort.current = controller;
+    let answer = "";
     try {
       const res = await fetch("/api/ai/ask", {
         method: "POST",
@@ -54,7 +56,6 @@ export function ArticleQA({
       }
       const reader = res.body!.getReader();
       const decoder = new TextDecoder();
-      let answer = "";
       for (;;) {
         const { done, value } = await reader.read();
         if (done) break;
@@ -64,9 +65,12 @@ export function ArticleQA({
       }
       if (!answer.trim()) throw new Error(t("failed"));
     } catch (err) {
-      if (controller.signal.aborted) return;
+      // Parou com parte da resposta: ela fica na conversa.
+      if (controller.signal.aborted && answer.trim()) return;
       setTurns(history);
-      setQuestion(q);
+      // Não apaga o que a pessoa já digitou enquanto esperava.
+      setQuestion((current) => current || q);
+      if (controller.signal.aborted) return;
       setError(err instanceof Error ? err.message : t("failed"));
     } finally {
       if (abort.current === controller) abort.current = null;
@@ -150,9 +154,16 @@ export function ArticleQA({
           maxLength={2000}
           autoFocus
         />
-        <Button type="submit" variant="primary" size="icon" aria-label={t("send")} disabled={busy || !question.trim()}>
-          {busy ? <Loader2 className="animate-spin" /> : <Send />}
-        </Button>
+        {busy ? (
+          // key: sem ela o React reaproveita o botão de enviar, e o clique em parar enviaria o formulário.
+          <Button key="stop" type="button" variant="primary" size="icon" aria-label={t("stop")} title={t("stop")} onClick={() => abort.current?.stop()}>
+            <Square className="fill-current" />
+          </Button>
+        ) : (
+          <Button key="send" type="submit" variant="primary" size="icon" aria-label={t("send")} disabled={!question.trim()}>
+            <Send />
+          </Button>
+        )}
       </form>
     </section>
   );
