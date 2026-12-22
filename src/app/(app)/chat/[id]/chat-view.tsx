@@ -56,11 +56,12 @@ export function ChatView({
     id: initialThreadId ?? "draft",
     messages: initialMessages,
     transport,
-    onFinish: () => {
+    onFinish: ({ isError }) => {
       // Conversa criada na tela inicial: só agora (resposta concluída e salva) a URL vira a da conversa.
       // Trocar a URL durante a resposta fazia o Next remontar o chat, e o useChat abortava a requisição.
+      // Com erro, a URL também fica: trocá-la remonta o chat e apaga o aviso e o "Tentar novamente".
       const id = threadIdRef.current;
-      if (id && window.location.pathname !== `/chat/${id}`) window.history.replaceState(null, "", `/chat/${id}`);
+      if (!isError && id && window.location.pathname !== `/chat/${id}`) window.history.replaceState(null, "", `/chat/${id}`);
       // Atualiza o título da conversa na lista lateral (gerado a partir da 1ª pergunta).
       if (!title) router.refresh();
     },
