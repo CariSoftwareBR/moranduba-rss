@@ -145,8 +145,10 @@ ${languageInstruction(settings.language)}${context}`,
   return result.toUIMessageStreamResponse({
     originalMessages: messages,
     onError: (error) => errorMessage(error, locale),
-    onEnd: async ({ messages: all }) => {
+    onEnd: async ({ messages: ended }) => {
       try {
+        // Falha antes de qualquer conteúdo: não grava uma resposta vazia na conversa.
+        const all = ended.filter((m) => m.role !== "assistant" || m.parts.some((p) => p.type !== "step-start"));
         const firstUserText = all
           .find((m) => m.role === "user")
           ?.parts.find((p): p is { type: "text"; text: string } => p.type === "text")?.text;
