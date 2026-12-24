@@ -642,7 +642,8 @@
       "digestInProgress": "This user's digest is already being generated.",
       "apiKeyInvalid": "Invalid API key or no permission.",
       "modelNotFound": "Model not found on this provider.",
-      "rateLimited": "Provider rate limit reached. Try again later."
+      "rateLimited": "Provider rate limit reached. Try again later.",
+      "emptyAnswer": "The model returned no usable text. Try again or choose another model."
     }
   },
   "settings": {

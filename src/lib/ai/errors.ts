@@ -12,7 +12,8 @@ export type AiErrorKey =
   | "digestInProgress"
   | "apiKeyInvalid"
   | "modelNotFound"
-  | "rateLimited";
+  | "rateLimited"
+  | "emptyAnswer";
 
 /** Erro de IA com mensagem traduzível: `errorMessage(err, locale)` resolve o texto. */
 export class AiError extends Error {

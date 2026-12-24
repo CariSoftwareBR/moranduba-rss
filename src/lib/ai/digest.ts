@@ -8,6 +8,7 @@ import { resolveModel } from "./providers";
 import { errorMessage, languageInstruction } from "./content";
 import { AiError } from "./errors";
 import { allowSharedAiCall } from "./quota";
+import { isCompleteAnswer } from "./stream";
 import { isMailConfigured } from "@/lib/mail";
 import { sendDigestEmail } from "./digest-mail";
 
@@ -59,7 +60,7 @@ async function generateDigestUnlocked(userId: string, now: Date, opts: { enforce
 
   const { model, modelId, provider } = await resolveModel(userId);
   if (opts.enforceQuota && !allowSharedAiCall(userId, provider.userId === null)) throw new AiError("rateLimited");
-  const { text } = await generateText({
+  const { text, finishReason } = await generateText({
     model,
     abortSignal: AbortSignal.timeout(180_000),
     instructions: `Você escreve o digest diário de um leitor de RSS, em Markdown.
@@ -71,8 +72,11 @@ ${languageInstruction(settings.language)}`,
     prompt: selected
       .map((a) => `ID: ${a.id}\nFeed: ${a.feed.title}\nTítulo: ${a.title}\nTrecho: ${truncate(a.snippet ?? stripHtml(a.contentHtml ?? ""), 300)}`)
       .join("\n---\n"),
-    maxOutputTokens: 2500,
+    // Folga para os modelos que gastam parte do limite raciocinando antes de escrever.
+    maxOutputTokens: 6000,
   });
+  // Gravado, viraria o digest do dia e não haveria nova tentativa. Só cortado no limite, ainda serve.
+  if (!text.trim() || (finishReason !== "length" && !isCompleteAnswer(finishReason))) throw new AiError("emptyAnswer");
 
   const data = { userId, day, content: text, articleIds: JSON.stringify(selected.map((a) => a.id)), model: modelId, createdAt: now };
   return db.digest.create({ data });

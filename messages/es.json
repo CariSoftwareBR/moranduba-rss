@@ -642,7 +642,8 @@
       "digestInProgress": "El digest de este usuario ya se está generando.",
       "apiKeyInvalid": "Clave de API inválida o sin permiso.",
       "modelNotFound": "Modelo no encontrado en este proveedor.",
-      "rateLimited": "Límite de solicitudes del proveedor alcanzado. Inténtalo más tarde."
+      "rateLimited": "Límite de solicitudes del proveedor alcanzado. Inténtalo más tarde.",
+      "emptyAnswer": "El modelo no devolvió un texto utilizable. Inténtalo de nuevo o elige otro modelo."
     }
   },
   "settings": {
