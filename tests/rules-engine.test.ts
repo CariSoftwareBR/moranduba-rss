@@ -50,12 +50,12 @@ describe("rule engine", () => {
     expect(isSafeRegex(pattern)).toBe(true);
   });
 
-  it.each([".*.*.*.*.*!", "(a?){40}a{40}!"])("does not hang on expensive regex %s", async (pattern) => {
+  it.each([".*.*.*.*.*!", "(a?){40}a{40}!", `${"(a|a)".repeat(39)}!`, ".*.*!"])("does not hang on expensive regex %s", async (pattern) => {
     const { compile } = await import("@/lib/rules/apply");
     const rule = { matchAll: true, conditions: JSON.stringify([{ field: "content", op: "regex", value: pattern }]), actions: '["markRead"]' };
     const entry = compile(rule as never);
     const start = performance.now();
-    for (let i = 0; i < 20; i++) entry?.test(article({ content: "a".repeat(pattern.startsWith("(") ? 28 : 400) }));
+    for (let i = 0; i < 300; i++) entry?.test(article({ content: "a".repeat(pattern.startsWith("(") ? 40 : 700) }));
     expect(performance.now() - start).toBeLessThan(5000);
   }, 60_000);
 

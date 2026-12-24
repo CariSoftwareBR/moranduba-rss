@@ -54,6 +54,13 @@ describe("parseOpml", () => {
   });
 });
 
+describe("parseOpml com aspas soltas", () => {
+  it("não perde os feeds seguintes", () => {
+    const urls = parseOpml(`<opml><body><outline text="TV 32" LG" xmlUrl="https://a.example/"/><outline text="B" xmlUrl="https://b.example/"/></body></opml>`).map((e) => e.url);
+    expect(urls).toEqual(["https://a.example/", "https://b.example/"]);
+  });
+});
+
 describe("endereços vindos do feed", () => {
   const rss = (item: string, channel = "") =>
     `<rss version="2.0" xmlns:media="http://search.yahoo.com/mrss/"><channel><title>T</title>${channel}<item><title>x</title><guid isPermaLink="false">1</guid>${item}</item></channel></rss>`;

@@ -33,7 +33,7 @@ const { refreshFeed, subscribe } = await import("@/lib/feeds/refresh");
 const { markAllRead } = await import("@/app/actions/articles");
 const { renameFolderAction } = await import("@/app/actions/feeds");
 const { applyRuleToExistingAction } = await import("@/app/actions/rules");
-const { generateDigestAction, testProviderAction } = await import("@/app/actions/ai");
+const { classifyRecentAction, generateDigestAction, testProviderAction } = await import("@/app/actions/ai");
 const { saveTtsProviderAction } = await import("@/app/actions/tts");
 const { addTagAction } = await import("@/app/actions/tags");
 const { GET: offlineArticles } = await import("@/app/api/offline/articles/route");
@@ -203,7 +203,14 @@ describe("IA", () => {
       await sharedProvider(ai.baseUrl);
       const thread = await db.chatThread.create({ data: { userId } });
       const url = `http://${hostname()}:${(internal.address() as AddressInfo).port}/`;
-      await (await chat(post({ threadId: thread.id, messages: [{ id: "m1", role: "user", parts: [{ type: "text", text: "oi" }, { type: "file", mediaType: "text/plain", url }] }] }))).text();
+      const file = { type: "file", mediaType: "text/plain", url };
+      const messages = [
+        { id: "m1", role: "user", parts: [{ type: "text", text: "oi" }, file] },
+        { id: "m2", role: "assistant", parts: [{ type: "text", text: "a" }, { type: "steering-message", id: "s", parts: [file] }] },
+        { id: "m3", role: "user", parts: [{ type: "text", text: "e agora?" }] },
+      ];
+      await (await chat(post({ threadId: thread.id, messages }))).text();
+      expect(ai.requests.length).toBeGreaterThan(0);
       expect(hits).toBe(0);
       expect(JSON.stringify(ai.requests)).not.toContain("segredo");
     } finally {
@@ -217,13 +224,13 @@ describe("IA", () => {
     try {
       await sharedProvider(ai.baseUrl);
       const thread = await db.chatThread.create({ data: { userId } });
-      const messages = Array.from({ length: 21 }, (_, i) => ({ id: `long-${i}`, role: i % 2 ? "assistant" : "user", parts: [{ type: "text", text: `${i}:${"x".repeat(8000)}` }] }));
+      const messages = Array.from({ length: 601 }, (_, i) => ({ id: `long-${i}`, role: i % 2 ? "assistant" : "user", parts: [{ type: "text", text: `${i}:${"x".repeat(8000)}` }] }));
       const res = await chat(post({ threadId: thread.id, messages }));
       expect(res.status).toBe(200);
       await res.text();
       const sent = ai.requests.at(-1)!.body.messages as { role: string }[];
       expect(sent.filter((m) => m.role !== "system")[0].role).toBe("user");
-      expect(JSON.stringify(sent.at(-1))).toContain("20:");
+      expect(JSON.stringify(sent.at(-1))).toContain("600:");
     } finally {
       await ai.close();
     }
@@ -262,6 +269,19 @@ describe("IA", () => {
       await db.userSettings.create({ data: { userId: other, classifyEnabled: true, interests: "x" } });
       await classifyPending().catch(() => {});
       expect(await db.userArticle.count({ where: { userId: other, priorityScore: 80 } })).toBe(1);
+    } finally {
+      await ai.close();
+    }
+  });
+
+  it("classificar os recentes respeita a cota", async () => {
+    const ai = await startFakeOpenAI({ answer: () => "isto não é JSON" });
+    try {
+      await sharedProvider(ai.baseUrl);
+      await db.userSettings.create({ data: { userId, classifyEnabled: true, interests: "x" } });
+      await feedWith([{ guid: "a" }]);
+      for (let i = 0; i < 35; i++) await classifyRecentAction();
+      expect(ai.requests.length).toBeLessThanOrEqual(30);
     } finally {
       await ai.close();
     }

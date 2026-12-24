@@ -248,7 +248,7 @@ export async function classifyRecentAction() {
     take: 100,
   });
   try {
-    const count = await classifyForUser(user.id, recent.map((a) => a.id));
+    const count = await classifyForUser(user.id, recent.map((a) => a.id), { enforceQuota: true });
     revalidatePath("/", "layout");
     return { ok: true as const, count };
   } catch (err) {

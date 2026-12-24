@@ -61,7 +61,7 @@ export async function POST(request: Request) {
 Traduza SOMENTE o texto visível, preservando o sentido e o tom. Mantenha exatamente a mesma estrutura e todas as tags HTML, atributos (href, src, alt, title), links e imagens sem nenhuma alteração — só o texto entre as tags muda de idioma. Não resuma, não comente, não adicione nada que não esteja no HTML original, não inclua a versão original, e responda apenas com o HTML traduzido (sem markdown, sem blocos de código, sem texto antes ou depois).
 ${languageInstruction(settings.language)}`,
     prompt: articleHtml(article),
-    maxOutputTokens: 6000,
+    maxOutputTokens: 8000,
     onFinish: async ({ text, finishReason }) => {
       // Texto interrompido pela metade (pela pessoa ou pelo limite de tokens) não vai para o cache.
       if (request.signal.aborted || !text.trim() || !isCompleteAnswer(finishReason)) return;

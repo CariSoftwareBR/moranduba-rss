@@ -4,7 +4,9 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { stripHtml, truncate } from "@/lib/utils";
 import { applyRulesToArticles } from "@/lib/rules/apply";
+import { AiError } from "./errors";
 import { resolveModel } from "./providers";
+import { allowSharedAiCall } from "./quota";
 import { errorMessage, languageName, languageInstruction } from "./content";
 
 const BATCH = 20;
@@ -20,7 +22,7 @@ const schema = z.object({
 });
 
 /** Pontua artigos de acordo com os interesses do usuário e grava em UserArticle. */
-export async function classifyForUser(userId: string, articleIds: string[]) {
+export async function classifyForUser(userId: string, articleIds: string[], opts: { enforceQuota?: boolean } = {}) {
   const settings = await db.userSettings.findUnique({ where: { userId } });
   if (!settings?.classifyEnabled || !settings.interests?.trim() || articleIds.length === 0) return 0;
 
@@ -36,11 +38,16 @@ export async function classifyForUser(userId: string, articleIds: string[]) {
   });
   if (articles.length === 0) return 0;
 
-  const { model } = await resolveModel(userId);
+  const { model, provider } = await resolveModel(userId);
   let count = 0;
   const scored: string[] = [];
 
   for (let i = 0; i < articles.length; i += BATCH) {
+    // Pedido da pessoa: cada lote é uma chamada e conta na cota da chave compartilhada.
+    if (opts.enforceQuota && !allowSharedAiCall(userId, provider.userId === null)) {
+      if (i === 0) throw new AiError("rateLimited");
+      break;
+    }
     const batch = articles.slice(i, i + BATCH);
     try {
       const { output } = await generateText({

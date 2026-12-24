@@ -20,7 +20,7 @@ const MAX_CHAT_CHARS = 100_000;
 
 const body = z.object({
   threadId: z.string(),
-  messages: z.array(z.custom<UIMessage>((m) => typeof m === "object" && m !== null && "role" in m)).max(500),
+  messages: z.array(z.custom<UIMessage>((m) => typeof m === "object" && m !== null && "role" in m)),
   // Escolhas do compositor (opcionais): provedor, modelo e nível de raciocínio.
   providerId: z.string().optional(),
   model: z.string().max(200).optional(),
@@ -28,10 +28,14 @@ const body = z.object({
 });
 
 /**
- * Anexo com URL seria baixado pelo servidor (o AI SDK busca o que o modelo não aceita por URL), o que
- * daria acesso à rede interna. O compositor só envia texto; anexos embutidos (data:) não fazem requisição.
+ * Partes aceitas do cliente: as que o compositor e as respostas geram. Lista do que entra, e não do que
+ * sai: anexos (soltos ou aninhados em outras partes) com URL seriam baixados pelo servidor, com acesso
+ * à rede interna.
  */
-const isRemoteFile = (part: { type?: unknown; url?: unknown }) => "url" in part && !String(part.type).startsWith("source") && !String(part.url).startsWith("data:");
+const isAllowedPart = (part: unknown) => {
+  const type = typeof part === "object" && part !== null && "type" in part ? String(part.type) : "";
+  return ["text", "reasoning", "step-start", "dynamic-tool"].includes(type) || type.startsWith("tool-");
+};
 
 /**
  * As mensagens mais novas que cabem no limite, começando por uma da pessoa. Cortar o começo mantém a
@@ -40,7 +44,7 @@ const isRemoteFile = (part: { type?: unknown; url?: unknown }) => "url" in part 
 function recentMessages(all: UIMessage[]): UIMessage[] | null {
   const valid = all
     .filter((m) => (m.role === "user" || m.role === "assistant" || m.role === "system") && Array.isArray(m.parts))
-    .map((m) => ({ ...m, parts: m.parts.filter((part) => typeof part === "object" && part !== null && !isRemoteFile(part)) }))
+    .map((m) => ({ ...m, parts: m.parts.filter(isAllowedPart) }))
     .filter((m) => m.parts.length > 0)
     .slice(-MAX_CHAT_MESSAGES);
   let start = valid.length;

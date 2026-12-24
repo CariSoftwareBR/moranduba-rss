@@ -15,7 +15,8 @@ function expandOutlines(xml: string): string {
     for (let match = next.exec(xml); match; match = next.exec(xml)) {
       const ch = match[0];
       if (ch === ">") return match.index;
-      if (unclosedQuotes.has(ch)) continue;
+      // Só abre um valor logo depois do "="; solta no texto (`text="TV 32" LG"`) é erro do arquivo.
+      if (unclosedQuotes.has(ch) || !/=\s?$/.test(xml.slice(match.index - 2, match.index))) continue;
       const close = xml.indexOf(ch, next.lastIndex);
       if (close === -1) unclosedQuotes.add(ch);
       else next.lastIndex = close + 1;
