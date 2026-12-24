@@ -177,6 +177,19 @@ describe("IA", () => {
     expect(new Set(statuses)).toEqual(new Set([200]));
   });
 
+  it.each([["vazio", "", "length"], ["filtrado", "## Tema", "content_filter"]])("digest %s não é gravado como o do dia", async (_name, text, finishReason) => {
+    const ai = await startFakeOpenAI({ answer: () => text, finishReason });
+    try {
+      await sharedProvider(ai.baseUrl);
+      await feedWith([{ guid: "a" }]);
+      const result = await generateDigestAction();
+      expect(await db.digest.count({ where: { userId } })).toBe(0);
+      expect(result).toMatchObject({ ok: false, error: expect.stringMatching(/\S/) });
+    } finally {
+      await ai.close();
+    }
+  });
+
   it("gerar digest respeita a cota da chave compartilhada", async () => {
     const ai = await startFakeOpenAI({ answer: () => "ok" });
     try {

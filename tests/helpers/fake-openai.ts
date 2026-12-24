@@ -10,7 +10,7 @@ export async function startFakeOpenAI(opts: {
   embed?: (text: string) => number[];
   /** Pausa entre os pedaços do streaming, para testar a interrupção no meio. */
   chunkDelayMs?: number;
-  /** Motivo de término do streaming ("length" = cortado no limite de tokens). */
+  /** Motivo de término da resposta ("length" = cortado no limite de tokens). */
   finishReason?: string;
 }) {
   let interrupted = 0;
@@ -40,7 +40,7 @@ export async function startFakeOpenAI(opts: {
           object: "chat.completion",
           created: 0,
           model: body.model,
-          choices: [{ index: 0, message: { role: "assistant", content: text }, finish_reason: "stop" }],
+          choices: [{ index: 0, message: { role: "assistant", content: text }, finish_reason: opts.finishReason ?? "stop" }],
           usage: { prompt_tokens: 1, completion_tokens: 1, total_tokens: 2 },
         }));
         return;
