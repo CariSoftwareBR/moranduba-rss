@@ -173,6 +173,7 @@ export async function previewRuleAction(input: RuleDraft) {
   const test = compileRule({ matchAll, conditions }, timedRegexTester);
   const since = new Date(Date.now() - PREVIEW_DAYS * 86400000);
   const pool = await candidates(user.id, { scope, scopeId: scopeId ?? null }, { since, take: PREVIEW_MAX });
+  test.prepare(pool.map(({ candidate }) => candidate));
   const matches = pool.filter(({ candidate }) => test(candidate));
   return {
     ok: true as const,
@@ -199,6 +200,7 @@ export async function applyRuleToExistingAction(id: string) {
   if (actions.length === 0) return { ok: true as const, count: 0 };
 
   const pool = await candidates(user.id, rule, { take: APPLY_MAX });
+  entry.test.prepare(pool.map(({ candidate }) => candidate));
   const byArticle = new Map<string, Set<RuleAction>>();
   for (const { article, candidate } of pool) if (entry.test(candidate)) byArticle.set(article.id, new Set(actions));
   await writeActions(user.id, byArticle);

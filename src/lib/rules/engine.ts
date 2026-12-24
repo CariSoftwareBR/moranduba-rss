@@ -133,7 +133,12 @@ export function parseActions(json: string): RuleAction[] {
   }
 }
 
-const plainRegexTester = (source: string) => {
+/** Avalia uma regex. `prepare` (opcional) adianta muitos textos de uma vez. */
+export type RegexTester = ((text: string) => boolean) & { prepare?: (texts: string[]) => void };
+/** Predicado da regra. Antes de avaliar muitos artigos, chame `prepare` com todos eles. */
+export type RuleTest = ((a: RuleArticle) => boolean) & { prepare: (articles: RuleArticle[]) => void };
+
+const plainRegexTester = (source: string): RegexTester => {
   const re = new RegExp(source, "iu");
   return (text: string) => re.test(text);
 };
@@ -144,8 +149,10 @@ const plainRegexTester = (source: string) => {
  */
 export function compileRule(
   rule: { matchAll: boolean; conditions: RuleCondition[] },
-  regexTester: (source: string) => (text: string) => boolean = plainRegexTester,
-): (a: RuleArticle) => boolean {
+  regexTester: (source: string) => RegexTester = plainRegexTester,
+): RuleTest {
+  const preparers: ((articles: RuleArticle[]) => void)[] = [];
+  const prepare = (articles: RuleArticle[]) => preparers.forEach((run) => run(articles));
   const tests = rule.conditions.map((c): ((a: RuleArticle) => boolean) => {
     if (c.field === "score") {
       const limit = Number(c.value);
@@ -155,7 +162,9 @@ export function compileRule(
     if (c.op === "regex") {
       if (!isSafeRegex(c.value)) return () => false;
       const matches = regexTester(c.value);
-      return (a) => matches(fieldText(a, field).slice(0, MAX_REGEX_INPUT));
+      const input = (a: RuleArticle) => fieldText(a, field).slice(0, MAX_REGEX_INPUT);
+      preparers.push((articles) => matches.prepare?.(articles.map(input)));
+      return (a) => matches(input(a));
     }
     const needle = normalizeText(c.value);
     switch (c.op) {
@@ -169,6 +178,6 @@ export function compileRule(
         return () => false;
     }
   });
-  if (tests.length === 0) return () => false;
-  return rule.matchAll ? (a) => tests.every((t) => t(a)) : (a) => tests.some((t) => t(a));
+  const test = (a: RuleArticle) => tests.length > 0 && (rule.matchAll ? tests.every((t) => t(a)) : tests.some((t) => t(a)));
+  return Object.assign(test, { prepare });
 }

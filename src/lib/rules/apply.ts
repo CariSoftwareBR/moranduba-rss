@@ -12,7 +12,7 @@ import {
   toRuleArticle,
   WEBHOOK_FORMATS,
   type RuleAction,
-  type RuleArticle,
+  type RuleTest,
   type WebhookFormat,
 } from "./engine";
 import { timedRegexTester } from "./timed-regex";
@@ -28,7 +28,7 @@ const NOTIFY_MAX_PER_RUN = 10;
 type CompiledRule = {
   rule: Rule;
   actions: RuleAction[];
-  test: (a: RuleArticle) => boolean;
+  test: RuleTest;
   scoreBased: boolean;
 };
 
@@ -110,9 +110,11 @@ export async function applyRulesToArticles(articleIds: string[], phase: RulePhas
     for (const entry of userRules) {
       let hits = 0;
       let notified = 0;
-      for (const article of articles) {
-        if (!inScope(entry.rule, article.feedId, subOf.get(`${userId}:${article.feedId}`))) continue;
-        const candidate = toRuleArticle({ ...article, score: scoreOf.get(`${userId}:${article.id}`) ?? null });
+      const inRule = articles
+        .filter((article) => inScope(entry.rule, article.feedId, subOf.get(`${userId}:${article.feedId}`)))
+        .map((article) => ({ article, candidate: toRuleArticle({ ...article, score: scoreOf.get(`${userId}:${article.id}`) ?? null }) }));
+      entry.test.prepare(inRule.map(({ candidate }) => candidate));
+      for (const { article, candidate } of inRule) {
         if (!entry.test(candidate)) continue;
         hits++;
         const set = byArticle.get(article.id) ?? new Set<RuleAction>();

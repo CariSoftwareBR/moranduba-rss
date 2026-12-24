@@ -59,6 +59,24 @@ describe("rule engine", () => {
     expect(performance.now() - start).toBeLessThan(5000);
   }, 60_000);
 
+  it("keeps a normal regex active across thousands of articles", async () => {
+    const { compile } = await import("@/lib/rules/apply");
+    const rule = { matchAll: true, conditions: JSON.stringify([{ field: "content", op: "regex", value: "patrocinad[oa]s?|publi.*post" }]), actions: '["markRead"]' };
+    const entry = compile(rule as never)!;
+    const pool = Array.from({ length: 5000 }, (_, i) => article({ content: `${"lorem ipsum ".repeat(300)}${i}${i % 2 ? " patrocinado" : ""}` }));
+    entry.test.prepare(pool);
+    expect(pool.filter(entry.test)).toHaveLength(2500);
+  }, 60_000);
+
+  it("a single slow text does not disable the regex for the others", async () => {
+    const { compile } = await import("@/lib/rules/apply");
+    const rule = { matchAll: true, conditions: JSON.stringify([{ field: "content", op: "regex", value: ".*.*.*.*.*!" }]), actions: '["markRead"]' };
+    const entry = compile(rule as never)!;
+    const pool = ["a!", "a".repeat(700), "b!"].map((content) => article({ content }));
+    entry.test.prepare(pool);
+    expect(pool.map(entry.test)).toEqual([true, false, true]);
+  }, 60_000);
+
   it("validates conditions with translatable keys", () => {
     const bad = conditionsSchema.safeParse([{ field: "score", op: "contains", value: "x" }]);
     expect(bad.success).toBe(false);
