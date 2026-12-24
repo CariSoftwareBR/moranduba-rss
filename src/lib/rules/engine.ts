@@ -133,8 +133,26 @@ export function parseActions(json: string): RuleAction[] {
   }
 }
 
-/** Compila a regra uma vez (regex incluída) e devolve o predicado. Condições inválidas nunca casam. */
-export function compileRule(rule: { matchAll: boolean; conditions: RuleCondition[] }): (a: RuleArticle) => boolean {
+/** Avalia uma regex. `prepare` (opcional) adianta muitos textos de uma vez. */
+export type RegexTester = ((text: string) => boolean) & { prepare?: (texts: string[]) => void };
+/** Predicado da regra. Antes de avaliar muitos artigos, chame `prepare` com todos eles. */
+export type RuleTest = ((a: RuleArticle) => boolean) & { prepare: (articles: RuleArticle[]) => void };
+
+const plainRegexTester = (source: string): RegexTester => {
+  const re = new RegExp(source, "iu");
+  return (text: string) => re.test(text);
+};
+
+/**
+ * Compila a regra uma vez (regex incluída) e devolve o predicado. Condições inválidas nunca casam.
+ * No servidor, passe `timedRegexTester`: este módulo também vai para o navegador, sem node:vm.
+ */
+export function compileRule(
+  rule: { matchAll: boolean; conditions: RuleCondition[] },
+  regexTester: (source: string) => RegexTester = plainRegexTester,
+): RuleTest {
+  const preparers: ((articles: RuleArticle[]) => void)[] = [];
+  const prepare = (articles: RuleArticle[]) => preparers.forEach((run) => run(articles));
   const tests = rule.conditions.map((c): ((a: RuleArticle) => boolean) => {
     if (c.field === "score") {
       const limit = Number(c.value);
@@ -143,8 +161,10 @@ export function compileRule(rule: { matchAll: boolean; conditions: RuleCondition
     const field = c.field;
     if (c.op === "regex") {
       if (!isSafeRegex(c.value)) return () => false;
-      const re = new RegExp(c.value, "iu");
-      return (a) => re.test(fieldText(a, field).slice(0, MAX_REGEX_INPUT));
+      const matches = regexTester(c.value);
+      const input = (a: RuleArticle) => fieldText(a, field).slice(0, MAX_REGEX_INPUT);
+      preparers.push((articles) => matches.prepare?.(articles.map(input)));
+      return (a) => matches(input(a));
     }
     const needle = normalizeText(c.value);
     switch (c.op) {
@@ -158,6 +178,6 @@ export function compileRule(rule: { matchAll: boolean; conditions: RuleCondition
         return () => false;
     }
   });
-  if (tests.length === 0) return () => false;
-  return rule.matchAll ? (a) => tests.every((t) => t(a)) : (a) => tests.some((t) => t(a));
+  const test = (a: RuleArticle) => tests.length > 0 && (rule.matchAll ? tests.every((t) => t(a)) : tests.some((t) => t(a)));
+  return Object.assign(test, { prepare });
 }

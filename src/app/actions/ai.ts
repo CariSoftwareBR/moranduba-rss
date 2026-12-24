@@ -9,6 +9,8 @@ import { decrypt, encrypt } from "@/lib/crypto";
 import { isAdminNow, requireAdmin, requireUser } from "@/lib/session";
 import { createModel, listModels, listModelsFor, PROVIDER_TYPES } from "@/lib/ai/providers";
 import { errorMessage } from "@/lib/ai/content";
+import { AiError } from "@/lib/ai/errors";
+import { allowSharedAiCall } from "@/lib/ai/quota";
 import { generateDigest } from "@/lib/ai/digest";
 import { classifyForUser } from "@/lib/ai/classify";
 import { actionErrorMessage } from "@/lib/action-errors";
@@ -160,6 +162,8 @@ export async function testProviderAction(id: string, model?: string) {
       const t = await getTranslations("ai.actionErrors");
       return { ok: false as const, error: t("modelRequired") };
     }
+    const user = await requireUser();
+    if (!allowSharedAiCall(user.id, provider.userId === null)) throw new AiError("rateLimited");
     const started = Date.now();
     const { text } = await generateText({
       model: createModel(provider, modelId),
@@ -244,7 +248,7 @@ export async function classifyRecentAction() {
     take: 100,
   });
   try {
-    const count = await classifyForUser(user.id, recent.map((a) => a.id));
+    const count = await classifyForUser(user.id, recent.map((a) => a.id), { enforceQuota: true });
     revalidatePath("/", "layout");
     return { ok: true as const, count };
   } catch (err) {

@@ -20,12 +20,48 @@ const MAX_CHAT_CHARS = 100_000;
 
 const body = z.object({
   threadId: z.string(),
-  messages: z.array(z.custom<UIMessage>((m) => typeof m === "object" && m !== null && "role" in m)).max(500),
+  messages: z.array(z.custom<UIMessage>((m) => typeof m === "object" && m !== null && "role" in m)),
   // Escolhas do compositor (opcionais): provedor, modelo e nível de raciocínio.
   providerId: z.string().optional(),
   model: z.string().max(200).optional(),
   reasoning: z.enum(["low", "medium", "high", "xhigh"]).optional(),
 });
+
+/**
+ * Partes aceitas do cliente: as que o compositor e as respostas geram. Lista do que entra, e não do que
+ * sai: anexos (soltos ou aninhados em outras partes) com URL seriam baixados pelo servidor, com acesso
+ * à rede interna.
+ */
+const isAllowedPart = (part: unknown) => {
+  const type = typeof part === "object" && part !== null && "type" in part ? String(part.type) : "";
+  return ["text", "reasoning", "step-start", "dynamic-tool"].includes(type) || type.startsWith("tool-");
+};
+
+/**
+ * As mensagens mais novas que cabem no limite, começando por uma da pessoa. Cortar o começo mantém a
+ * conversa viva: recusar pelo tamanho a deixaria sem resposta para sempre. null = nem a última cabe.
+ */
+function recentMessages(all: UIMessage[]): UIMessage[] | null {
+  const valid = all
+    .filter((m) => (m.role === "user" || m.role === "assistant" || m.role === "system") && Array.isArray(m.parts))
+    .map((m) => ({ ...m, parts: m.parts.filter(isAllowedPart) }))
+    .filter((m) => m.parts.length > 0)
+    .slice(-MAX_CHAT_MESSAGES);
+  let start = valid.length;
+  let chars = 0;
+  while (start > 0) {
+    chars += JSON.stringify(valid[start - 1]).length;
+    if (chars > MAX_CHAT_CHARS) break;
+    start--;
+  }
+  if (valid.length > 0 && start === valid.length) return null;
+  // Só quando houve corte: alguns provedores recusam uma conversa que começa pela resposta do assistente.
+  if (start > 0 || valid.length < all.length) {
+    const firstUser = valid.findIndex((m, i) => i >= start && m.role === "user");
+    if (firstUser > 0) start = firstUser;
+  }
+  return valid.slice(start);
+}
 
 export async function POST(request: Request) {
   const user = await getApiUser(request);
@@ -34,10 +70,8 @@ export async function POST(request: Request) {
   const parsed = body.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return new Response("Bad request", { status: 400 });
   const { threadId, providerId, model, reasoning } = parsed.data;
-  const messages = parsed.data.messages
-    .filter((message) => message.role === "user" || message.role === "assistant" || message.role === "system")
-    .slice(-MAX_CHAT_MESSAGES);
-  if (JSON.stringify(messages).length > MAX_CHAT_CHARS) return new Response("Payload too large", { status: 413 });
+  const messages = recentMessages(parsed.data.messages);
+  if (!messages) return new Response("Payload too large", { status: 413 });
 
   const thread = await db.chatThread.findFirst({ where: { id: threadId, userId: user.id } });
   if (!thread) return new Response("Not found", { status: 404 });

@@ -192,11 +192,11 @@ export async function parseFeed(xml: string, feedUrl: string, opts: ParseOptions
     const contentHtml = rawHtml ? sanitizeArticleHtml(rawHtml, link ?? siteUrl ?? feedUrl) : null;
     const text = stripHtml(rawHtml || item.contentSnippet || "");
     const group = first(item["media:group"]);
-    const imageUrl =
+    const feedImage =
       mediaImage(item["media:content"], item["media:thumbnail"]) ??
       mediaImage(group?.["media:content"], group?.["media:thumbnail"]) ??
-      (item.enclosure?.type?.startsWith("image/") ? item.enclosure.url : null) ??
-      firstImage(contentHtml);
+      (item.enclosure?.type?.startsWith("image/") ? item.enclosure.url : null);
+    const imageUrl = (feedImage ? safeUrl(feedImage, link ?? siteUrl ?? feedUrl) : null) ?? firstImage(contentHtml);
 
     const article: ParsedArticle = {
       guid,
@@ -214,11 +214,12 @@ export async function parseFeed(xml: string, feedUrl: string, opts: ParseOptions
     else items.push(article);
   }
 
+  const feedIcon = (feed.image as { url?: string } | undefined)?.url;
   return {
     title: feed.title?.trim() || new URL(feedUrl).hostname,
     siteUrl,
     description: feed.description ?? null,
-    iconUrl: (feed.image as { url?: string } | undefined)?.url ?? (siteUrl ? faviconFor(siteUrl) : null),
+    iconUrl: (feedIcon ? safeUrl(feedIcon, siteUrl ?? feedUrl) : null) ?? (siteUrl ? faviconFor(siteUrl) : null),
     items,
     changed,
     hashBackfill,
@@ -319,9 +320,13 @@ function canonicalizeUrl(raw: string): string | null {
   }
 }
 
+/** Esquemas que executam ou embutem conteúdo. Os demais (http, magnet, mailto...) são links legítimos. */
+const UNSAFE_SCHEME = /^(javascript|vbscript|data|blob|file):$/;
+
 function safeUrl(value: string, base: string): string | null {
   try {
-    return new URL(value, base).toString();
+    const url = new URL(value, base);
+    return UNSAFE_SCHEME.test(url.protocol) ? null : url.toString();
   } catch {
     return null;
   }

@@ -6,7 +6,10 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { encrypt } from "@/lib/crypto";
 import { isAdminNow, requireUser } from "@/lib/session";
-import { requestSpeech, TTS_FORMATS } from "@/lib/ai/tts";
+import { requestSpeech, TTS_FORMATS, usesSharedKey } from "@/lib/ai/tts";
+import { errorMessage } from "@/lib/ai/content";
+import { AiError } from "@/lib/ai/errors";
+import { allowSharedAiCall } from "@/lib/ai/quota";
 import { LocalizedError, localizeError } from "@/lib/localized-error";
 
 const failed = async (error: unknown) => ({ ok: false as const, error: localizeError(error, await getLocale()) });
@@ -88,6 +91,7 @@ export async function testTtsProviderAction(id: string) {
     const user = await requireUser();
     const provider = await db.ttsProvider.findFirst({ where: { id, OR: [{ userId: user.id }, { userId: null }] } });
     if (!provider) throw new LocalizedError("ttsProviderNotFound");
+    if (!allowSharedAiCall(user.id, await usesSharedKey(provider))) return { ok: false as const, error: errorMessage(new AiError("rateLimited"), await getLocale()) };
     const started = Date.now();
     const audio = await requestSpeech(provider, "Configuração de áudio concluída com sucesso.", AbortSignal.timeout(30_000));
     if (!audio.byteLength) throw new LocalizedError("ttsEmptyAudio");

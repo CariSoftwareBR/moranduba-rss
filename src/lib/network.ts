@@ -86,9 +86,11 @@ export async function pinnedFetch(
   });
   try {
     const response = await undiciFetch(target.url, { ...init, dispatcher });
-    return { response, close: () => dispatcher.close() };
+    // destroy() e não close(): close() espera o corpo terminar, e quem descarta a resposta sem lê-la
+    // (redirect, página de erro) ficava preso até o timeout.
+    return { response, close: () => dispatcher.destroy() };
   } catch (error) {
-    await dispatcher.close();
+    await dispatcher.destroy();
     throw error;
   }
 }

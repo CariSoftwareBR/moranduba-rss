@@ -29,6 +29,17 @@ export async function resolveTtsProvider(userId: string) {
   return provider;
 }
 
+/**
+ * A narração gasta uma chave da instância? Vale para provedores globais e para os pessoais que
+ * importaram a chave de um global (a cópia guarda o mesmo texto cifrado).
+ */
+export async function usesSharedKey(provider: TtsProvider) {
+  if (provider.userId === null) return true;
+  if (!provider.apiKeyEncrypted) return false;
+  const where = { userId: null, apiKeyEncrypted: provider.apiKeyEncrypted };
+  return (await db.aiProvider.count({ where })) > 0 || (await db.ttsProvider.count({ where })) > 0;
+}
+
 export async function requestSpeech(provider: TtsProvider, input: string, signal?: AbortSignal) {
   const base = provider.baseUrl.replace(/\/$/, "");
   const headers: Record<string, string> = { "content-type": "application/json" };

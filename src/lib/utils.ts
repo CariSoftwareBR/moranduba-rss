@@ -52,8 +52,52 @@ export function decodeTextEntities(value: string): string {
   });
 }
 
+/** Troca `<script>…</script>` e `<style>…</style>` por espaço, em uma passada. */
+function dropScriptsAndStyles(html: string): string {
+  const opening = /<(script|style)/gi;
+  const closing = { script: /<\/script>/gi, style: /<\/style>/gi };
+  const unclosed = new Set<string>();
+  let out = "";
+  let from = 0;
+  for (let match = opening.exec(html); match; match = opening.exec(html)) {
+    const name = match[1].toLowerCase() as keyof typeof closing;
+    // Sem fechamento dali em diante: não procura de novo (seria quadrático em HTML hostil).
+    if (unclosed.has(name)) continue;
+    closing[name].lastIndex = opening.lastIndex;
+    if (!closing[name].exec(html)) {
+      unclosed.add(name);
+      continue;
+    }
+    out += `${html.slice(from, match.index)} `;
+    from = opening.lastIndex = closing[name].lastIndex;
+  }
+  return out + html.slice(from);
+}
+
+/**
+ * Troca cada tag por espaço. Equivale a `/<[^>]+>/g`, mas linear: a regex revarre o texto inteiro
+ * a cada "<" sem ">", e um feed com milhares deles travava o processo.
+ */
+function dropTags(html: string): string {
+  let out = "";
+  let from = 0;
+  for (let open = html.indexOf("<"); open !== -1; open = html.indexOf("<", from)) {
+    const close = html.indexOf(">", open + 1);
+    if (close === -1) break;
+    // "<>" não é tag: `[^>]+` exige um caractere.
+    if (close === open + 1) {
+      out += html.slice(from, close);
+      from = close;
+      continue;
+    }
+    out += `${html.slice(from, open)} `;
+    from = close + 1;
+  }
+  return out + html.slice(from);
+}
+
 export function stripHtml(html: string): string {
-  return decodeHtmlEntities(html.replace(/<(script|style)[\s\S]*?<\/\1>/gi, " ").replace(/<[^>]+>/g, " "))
+  return decodeHtmlEntities(dropTags(dropScriptsAndStyles(html)))
     .replace(/\s+/g, " ")
     .trim();
 }

@@ -2,10 +2,44 @@ import { parseHTML } from "linkedom";
 
 export type OpmlEntry = { url: string; title: string | null; folder: string | null };
 
+/**
+ * Expande `<outline .../>` para `<outline ...></outline>`: tags auto-fechadas não existem em HTML e
+ * os irmãos seguintes ficariam aninhados. Respeita aspas (um título pode ter ">") e é linear.
+ */
+function expandOutlines(xml: string): string {
+  const opening = /<outline\b/gi;
+  const unclosedQuotes = new Set<string>();
+  const tagEnd = (start: number) => {
+    const next = /[>"']/g;
+    next.lastIndex = start;
+    for (let match = next.exec(xml); match; match = next.exec(xml)) {
+      const ch = match[0];
+      if (ch === ">") return match.index;
+      // Só abre um valor logo depois do "="; solta no texto (`text="TV 32" LG"`) é erro do arquivo.
+      if (unclosedQuotes.has(ch) || !/=\s?$/.test(xml.slice(match.index - 2, match.index))) continue;
+      const close = xml.indexOf(ch, next.lastIndex);
+      if (close === -1) unclosedQuotes.add(ch);
+      else next.lastIndex = close + 1;
+    }
+    return -1;
+  };
+  let out = "";
+  let from = 0;
+  for (let match = opening.exec(xml); match; match = opening.exec(xml)) {
+    const end = tagEnd(opening.lastIndex);
+    if (end === -1) break;
+    if (xml[end - 1] === "/") {
+      out += `${xml.slice(from, end - 1)}></outline>`;
+      from = end + 1;
+    }
+    opening.lastIndex = end + 1;
+  }
+  return out + xml.slice(from);
+}
+
 export function parseOpml(xml: string): OpmlEntry[] {
   // linkedom não tem parser XML estrito; o parser HTML lida bem com <outline/>.
-  // Tags auto-fechadas não existem em HTML: expande <outline .../> para não aninhar os irmãos.
-  const html = xml.replace(/<\?xml[^>]*>/, "").replace(/<outline\b([^>]*?)\/>/gi, "<outline$1></outline>");
+  const html = expandOutlines(xml.replace(/<\?xml[^>]*>/, ""));
   const { document } = parseHTML(`<html><body>${html}</body></html>`);
   const entries: OpmlEntry[] = [];
   const walk = (node: Element, folder: string | null) => {

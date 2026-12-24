@@ -156,7 +156,10 @@ export async function createFolderAction(name: string): Promise<Result<{ id: str
 export async function renameFolderAction(folderId: string, name: string): Promise<Result> {
   const user = await requireUser();
   try {
-    await db.folder.updateMany({ where: { id: folderId, userId: user.id }, data: { name: folderName.parse(name) } });
+    const value = folderName.parse(name);
+    const taken = await db.folder.count({ where: { userId: user.id, name: value, id: { not: folderId } } });
+    if (taken) return { ok: false, error: (await errors())("folderExists") };
+    await db.folder.updateMany({ where: { id: folderId, userId: user.id }, data: { name: value } });
     revalidatePath("/", "layout");
     return { ok: true };
   } catch (err) {

@@ -142,8 +142,10 @@ describe("Google Reader API", () => {
     const first = await jsonOf(await call("reader/api/0/stream/items/ids", { params: { s: "user/-/state/com.google/reading-list", n: "3", xt: "user/-/state/com.google/read" } }));
     const refs = first.itemRefs as { id: string }[];
     expect(refs).toHaveLength(3);
-    expect(first.continuation).toBe("3");
-    const rest = await jsonOf(await call("reader/api/0/stream/items/ids", { params: { s: `feed/${feedId}`, n: "3", c: "3" } }));
+    expect(first.continuation).toMatch(/^\d+_/);
+    const rest = await jsonOf(await call("reader/api/0/stream/items/ids", { params: { s: `feed/${feedId}`, n: "3", c: String(first.continuation) } }));
+    const byOffset = await jsonOf(await call("reader/api/0/stream/items/ids", { params: { s: `feed/${feedId}`, n: "3", c: "3" } }));
+    expect(byOffset.itemRefs).toEqual(rest.itemRefs);
     expect((rest.itemRefs as unknown[]).length).toBe(2);
 
     const contents = await jsonOf(await call("reader/api/0/stream/items/contents", { method: "POST", params: { i: refs.map((r) => r.id) } }));
@@ -172,6 +174,37 @@ describe("Google Reader API", () => {
     expect(contents.items).toEqual([]);
     await call("reader/api/0/edit-tag", { method: "POST", params: { i: String(ref.id), a: "user/-/state/com.google/starred" } });
     expect(await db.userArticle.count({ where: { userId: "alice", articleId: secret.id } })).toBe(0);
+  });
+
+  it("paging does not skip items marked read between pages", async () => {
+    await db.userArticle.deleteMany({ where: { userId: "alice" } });
+    const params = { s: "user/-/state/com.google/reading-list", n: "2", xt: "user/-/state/com.google/read" };
+    const seen: string[] = [];
+    let c: string | undefined;
+    for (let page = 0; page < 5; page++) {
+      const res = await jsonOf(await call("reader/api/0/stream/items/ids", { params: { ...params, ...(c ? { c } : {}) } }));
+      const ids = (res.itemRefs as { id: string }[]).map((r) => r.id);
+      seen.push(...ids);
+      if (ids.length) await call("reader/api/0/edit-tag", { method: "POST", params: { i: ids, a: "user/-/state/com.google/read" } });
+      c = res.continuation as string | undefined;
+      if (!c) break;
+    }
+    expect(new Set(seen).size).toBe(5);
+  });
+
+  it("answers 400 to a malformed stream id", async () => {
+    expect((await call("reader/api/0/stream/contents/%E0%A4%A")).status).toBe(400);
+  });
+
+  it("accepts out-of-range timestamps", async () => {
+    expect((await call("reader/api/0/stream/items/ids", { params: { s: `feed/${feedId}`, ot: "99999999999999" } })).status).toBe(200);
+  });
+
+  it("answers 400 when renaming a label to an existing one", async () => {
+    await db.folder.create({ data: { userId: "alice", name: "Outra" } });
+    const rename = await call("reader/api/0/rename-tag", { method: "POST", params: { s: "user/-/label/Outra", dest: "user/-/label/Tech" } }).catch((err) => err);
+    await db.folder.deleteMany({ where: { userId: "alice", name: "Outra" } });
+    expect(rename.status).toBe(400);
   });
 
   it("renames subscriptions and moves them between labels", async () => {

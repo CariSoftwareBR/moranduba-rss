@@ -6,7 +6,7 @@ import { db } from "@/lib/db";
 import { getApiUser } from "@/lib/session";
 import { articleText, errorMessage } from "@/lib/ai/content";
 import { localizeError, LocalizedError } from "@/lib/localized-error";
-import { mergeAudioParts, requestSpeech, resolveTtsProvider, ttsMimeType } from "@/lib/ai/tts";
+import { mergeAudioParts, requestSpeech, resolveTtsProvider, ttsMimeType, usesSharedKey } from "@/lib/ai/tts";
 import { aiQuotaResponse, allowSharedAiCall } from "@/lib/ai/quota";
 
 const body = z.object({
@@ -29,7 +29,6 @@ export async function POST(request: Request) {
 
   try {
     const provider = await resolveTtsProvider(user.id);
-    if (!allowSharedAiCall(user.id, provider.userId == null)) return aiQuotaResponse();
     const speechText = parsed.data.source === "summary"
       ? parsed.data.text!
           .replace(/\[([^\]]+)]\([^)]+\)/g, "$1")
@@ -66,6 +65,8 @@ export async function POST(request: Request) {
         });
       }
     }
+    // Depois do cache: ouvir de novo um áudio pronto não gasta a chave compartilhada.
+    if (!allowSharedAiCall(user.id, await usesSharedKey(provider))) return aiQuotaResponse();
     // Envia o texto inteiro em uma única requisição, com limite de dois minutos.
     const generationSignal = AbortSignal.any([request.signal, AbortSignal.timeout(120_000)]);
     const parts = [await requestSpeech(provider, normalizedText, generationSignal)];

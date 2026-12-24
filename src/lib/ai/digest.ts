@@ -7,6 +7,7 @@ import { staticTranslator } from "@/i18n/static";
 import { resolveModel } from "./providers";
 import { errorMessage, languageInstruction } from "./content";
 import { AiError } from "./errors";
+import { allowSharedAiCall } from "./quota";
 import { isMailConfigured } from "@/lib/mail";
 import { sendDigestEmail } from "./digest-mail";
 
@@ -25,7 +26,7 @@ export function digestTimeReached(date: Date, timeZone: string, digestHour: numb
 }
 
 /** Gera (ou regenera) o digest das últimas 24h para o usuário. */
-async function generateDigestUnlocked(userId: string, now: Date) {
+async function generateDigestUnlocked(userId: string, now: Date, opts: { enforceQuota?: boolean } = {}) {
   const settings = await db.userSettings.upsert({ where: { userId }, create: { userId }, update: {} });
   const since = new Date(now.getTime() - 24 * 3600_000);
 
@@ -56,7 +57,8 @@ async function generateDigestUnlocked(userId: string, now: Date) {
 
   const selected = articles.sort(byPriority).slice(0, MAX_ARTICLES);
 
-  const { model, modelId } = await resolveModel(userId);
+  const { model, modelId, provider } = await resolveModel(userId);
+  if (opts.enforceQuota && !allowSharedAiCall(userId, provider.userId === null)) throw new AiError("rateLimited");
   const { text } = await generateText({
     model,
     abortSignal: AbortSignal.timeout(180_000),
@@ -89,8 +91,9 @@ function byPriority(
   return bs - as;
 }
 
+/** Geração pedida pela pessoa: conta na cota da chave compartilhada (o digest agendado, um por dia, não). */
 export async function generateDigest(userId: string, now = new Date()) {
-  const result = await withLock(`digest:${userId}`, 5 * 60_000, () => generateDigestUnlocked(userId, now));
+  const result = await withLock(`digest:${userId}`, 5 * 60_000, () => generateDigestUnlocked(userId, now, { enforceQuota: true }));
   if (!result) throw new AiError("digestInProgress");
   return result;
 }

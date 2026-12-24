@@ -104,7 +104,9 @@ async function backfillContentHashes(feedId: string, rows: ParsedFeed["hashBackf
 /** Título, HTML, resumo e imagem de um item já gravado, quando o feed republicou o conteúdo. */
 async function updateChangedItems(feedId: string, items: ParsedFeed["changed"]) {
   for (const item of items) {
-    const { hasPublishDate, guid, publishedAt, ...data } = item;
+    const { hasPublishDate, guid, publishedAt, imageUrl, ...rest } = item;
+    // Sem imagem no feed, vale a capa já encontrada na página (null a apagaria e faria buscar de novo).
+    const data = { ...rest, ...(imageUrl ? { imageUrl } : {}) };
     await db.article.updateMany({ where: { feedId, guid }, data: { ...data, searchText: articleSearchText(data) } });
     if (!hasPublishDate) continue;
     await db.article.updateMany({
@@ -125,7 +127,7 @@ export async function markStaleUnread(feedId: string) {
       select: { id: true },
       take: 500,
     });
-    if (unread.length) await setArticleStates(userId, unread.map((a) => a.id), { isRead: true });
+    if (unread.length) await setArticleStates(userId, unread.map((a) => a.id), { isRead: true }, { automatic: true });
   }
 }
 
@@ -139,7 +141,7 @@ async function markSubscribeBacklog(userId: string, feedId: string, items: Parse
     },
     select: { id: true },
   });
-  if (rows.length) await setArticleStates(userId, rows.map((r) => r.id), { isRead: true });
+  if (rows.length) await setArticleStates(userId, rows.map((r) => r.id), { isRead: true }, { automatic: true });
 }
 
 async function freshCreatedIds(createdIds: string[]): Promise<string[]> {
@@ -281,6 +283,8 @@ export async function subscribe(
   }
   const { refreshIntervalMinutes } = await getAppSettings();
   const initial = feed;
+  // Assinar de novo (reimportar um OPML) não mexe no que a pessoa ainda não leu.
+  const alreadySubscribed = feed !== null && (await db.subscription.count({ where: { userId, feedId: feed.id } })) > 0;
   const subscription = await db.$transaction(async (tx) => {
     feed = await tx.feed.upsert({
       where: { url },
@@ -303,7 +307,7 @@ export async function subscribe(
     return tx.subscription.findUniqueOrThrow({ where: { id: sub.id }, include: { feed: true } });
   });
   if (parsed) await ingestItems(subscription.feedId, parsed.items);
-  await markSubscribeBacklog(userId, subscription.feedId, parsed?.items ?? []);
+  if (!alreadySubscribed) await markSubscribeBacklog(userId, subscription.feedId, parsed?.items ?? []);
   return subscription;
 }
 

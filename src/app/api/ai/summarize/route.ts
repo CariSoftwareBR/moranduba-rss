@@ -7,7 +7,7 @@ import { getApiUser } from "@/lib/session";
 import { getUserSettings } from "@/lib/app-settings";
 import { resolveModel } from "@/lib/ai/providers";
 import { answerInLanguage, articleText, errorMessage, languageInstruction } from "@/lib/ai/content";
-import { aiStreamHeaders } from "@/lib/ai/stream";
+import { aiStreamHeaders, isCompleteAnswer } from "@/lib/ai/stream";
 import { aiQuotaResponse, allowSharedAiCall } from "@/lib/ai/quota";
 
 const body = z.object({ articleId: z.string(), force: z.boolean().optional() });
@@ -32,7 +32,6 @@ export async function POST(request: Request) {
   } catch (err) {
     return Response.json({ error: errorMessage(err, await getLocale()) }, { status: 400 });
   }
-  if (!allowSharedAiCall(user.id, resolved.provider.userId == null)) return aiQuotaResponse();
 
   const cacheKey = {
     articleId,
@@ -51,6 +50,8 @@ export async function POST(request: Request) {
       });
     }
   }
+  // Depois do cache: reler um texto pronto não gasta a chave compartilhada.
+  if (!allowSharedAiCall(user.id, resolved.provider.userId == null)) return aiQuotaResponse();
 
   const result = streamText({
     model: resolved.model,
@@ -62,9 +63,9 @@ Formato: uma frase TL;DR em negrito, depois 3 a 6 tópicos curtos com os pontos 
 Traduza o conteúdo ao resumir: o resumo sai no idioma pedido acima, nunca no idioma da matéria.`,
     prompt: answerInLanguage(settings.language, articleText(article)),
     maxOutputTokens: 800,
-    onFinish: async ({ text }) => {
-      // Texto interrompido pela metade não vai para o cache.
-      if (request.signal.aborted || !text.trim()) return;
+    onFinish: async ({ text, finishReason }) => {
+      // Texto interrompido pela metade (pela pessoa ou pelo limite de tokens) não vai para o cache.
+      if (request.signal.aborted || !text.trim() || !isCompleteAnswer(finishReason)) return;
       await db.articleSummary.upsert({
         where: { articleId_providerId_userId_model_language_kind: cacheKey },
         create: { ...cacheKey, content: text },

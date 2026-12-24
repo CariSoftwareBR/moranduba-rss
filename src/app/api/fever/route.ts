@@ -118,7 +118,8 @@ async function mark(user: ApiUser, p: URLSearchParams) {
   }
   if ((kind !== "feed" && kind !== "group") || as !== "read") return;
   const before = Number(p.get("before"));
-  const cutoff = before > 0 ? new Date(before * 1000) : new Date();
+  // Limitada ao ano 9999 (além disso o Date é inválido). Sem `before`, tudo o que já chegou.
+  const until = before > 0 ? { publishedAt: { lte: new Date(Math.min(before * 1000, 253402300799000)) } } : { createdAt: { lte: new Date() } };
   const subscribed = { feed: { subscriptions: { some: { userId: user.id } } } };
   let scope: object | null = null;
   if (kind === "feed") {
@@ -132,7 +133,7 @@ async function mark(user: ApiUser, p: URLSearchParams) {
   }
   if (!scope) return;
   const rows = await db.article.findMany({
-    where: { AND: [scope, { publishedAt: { lte: cutoff } }, { NOT: { states: { some: { userId: user.id, isRead: true } } } }] },
+    where: { AND: [scope, until, { NOT: { states: { some: { userId: user.id, isRead: true } } } }] },
     select: { id: true },
   });
   await setArticleStates(user.id, rows.map((r) => r.id), { isRead: true });

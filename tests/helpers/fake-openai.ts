@@ -10,6 +10,8 @@ export async function startFakeOpenAI(opts: {
   embed?: (text: string) => number[];
   /** Pausa entre os pedaços do streaming, para testar a interrupção no meio. */
   chunkDelayMs?: number;
+  /** Motivo de término do streaming ("length" = cortado no limite de tokens). */
+  finishReason?: string;
 }) {
   let interrupted = 0;
   const requests: { path: string; body: Record<string, unknown> }[] = [];
@@ -58,7 +60,7 @@ export async function startFakeOpenAI(opts: {
         if (opts.chunkDelayMs) await new Promise((resolve) => setTimeout(resolve, opts.chunkDelayMs));
       }
       if (closed) return;
-      res.write(chunk({}, "stop"));
+      res.write(chunk({}, opts.finishReason ?? "stop"));
       res.end("data: [DONE]\n\n");
     });
   });
