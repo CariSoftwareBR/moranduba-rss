@@ -83,5 +83,6 @@ export function sanitizeArticleHtml(html: string, baseUrl?: string | null): stri
 /** Primeira imagem do HTML (para miniaturas na lista). */
 export function firstImage(html: string | null | undefined): string | null {
   if (!html) return null;
-  return /<img[^>]+src=["']([^"']+)["']/i.exec(html)?.[1] ?? null;
+  // No HTML saneado o "&" da URL vem escrito como "&amp;".
+  return /<img[^>]+src=["']([^"']+)["']/i.exec(html)?.[1].replace(/&amp;/g, "&") ?? null;
 }

@@ -24,17 +24,32 @@ const decodeEntities = (value: string) =>
     }
   });
 
+/** Tags <meta> e <link> do HTML. Para na primeira sem ">": uma regex revarreria o resto a cada uma. */
+function* metaAndLinkTags(html: string) {
+  const opening = /<(meta|link)\b/gi;
+  for (let match = opening.exec(html); match; match = opening.exec(html)) {
+    const close = html.indexOf(">", opening.lastIndex);
+    if (close === -1) return;
+    yield { name: match[1].toLowerCase(), tag: html.slice(match.index, close + 1) };
+    opening.lastIndex = close + 1;
+  }
+}
+
 /** Extrai a imagem de capa (og:image / twitter:image / image_src) do HTML de uma página. */
 export function extractPreviewImage(html: string, pageUrl: string): string | null {
   const head = html.slice(0, 300_000);
   const found = new Map<string, string>();
 
-  for (const [tag] of head.matchAll(/<meta\b[^>]*>/gi)) {
+  let linkTag: string | undefined;
+  for (const { name, tag } of metaAndLinkTags(head)) {
+    if (name === "link") {
+      if (!linkTag && /rel\s*=\s*["']?image_src/i.test(tag)) linkTag = tag;
+      continue;
+    }
     const key = (attr(tag, "property") ?? attr(tag, "name"))?.toLowerCase();
     const content = attr(tag, "content");
     if (key && content && PRIORITY.includes(key) && !found.has(key)) found.set(key, content);
   }
-  const linkTag = /<link\b[^>]*rel\s*=\s*["']?image_src["']?[^>]*>/i.exec(head)?.[0];
   const linkHref = linkTag ? attr(linkTag, "href") : undefined;
 
   const candidate = PRIORITY.map((k) => found.get(k)).find(Boolean) ?? linkHref;

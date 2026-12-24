@@ -71,7 +71,10 @@ export async function setSaved(articleId: string, isSaved: boolean) {
   });
 }
 
-/** Marca como lidos todos os artigos do escopo publicados até o início da operação. */
+/**
+ * Marca como lidos todos os artigos do escopo que já tinham chegado no início da operação. Pela
+ * chegada e não pela publicação: feeds com o fuso errado trazem datas algumas horas à frente.
+ */
 export async function markAllRead(scope: ArticleScope) {
   const user = await requireUser();
   const cutoff = new Date();
@@ -79,7 +82,7 @@ export async function markAllRead(scope: ArticleScope) {
     where: {
       AND: [
         await articleScopeWhere(user.id, scope),
-        { publishedAt: { lte: cutoff } },
+        { createdAt: { lte: cutoff } },
         { NOT: { states: { some: { userId: user.id, isRead: true } } } },
       ],
     },

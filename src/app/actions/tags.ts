@@ -39,8 +39,10 @@ export async function addTagAction(articleId: string, name: string): Promise<{ o
     db.userArticle.upsert({
       where: { userId_articleId: { userId: user.id, articleId } },
       create: { userId: user.id, articleId, isSaved: true, savedAt: now },
-      update: { isSaved: true, savedAt: now },
+      update: {},
     }),
+    // Só quem ainda não estava salvo: outra tag não muda a data em que o artigo foi salvo.
+    db.userArticle.updateMany({ where: { userId: user.id, articleId, isSaved: false }, data: { isSaved: true, savedAt: now } }),
   ]);
   revalidatePath("/", "layout");
   return { ok: true, tag };

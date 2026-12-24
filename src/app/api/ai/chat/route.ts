@@ -27,6 +27,38 @@ const body = z.object({
   reasoning: z.enum(["low", "medium", "high", "xhigh"]).optional(),
 });
 
+/**
+ * Anexo com URL seria baixado pelo servidor (o AI SDK busca o que o modelo não aceita por URL), o que
+ * daria acesso à rede interna. O compositor só envia texto; anexos embutidos (data:) não fazem requisição.
+ */
+const isRemoteFile = (part: { type?: unknown; url?: unknown }) => "url" in part && !String(part.type).startsWith("source") && !String(part.url).startsWith("data:");
+
+/**
+ * As mensagens mais novas que cabem no limite, começando por uma da pessoa. Cortar o começo mantém a
+ * conversa viva: recusar pelo tamanho a deixaria sem resposta para sempre. null = nem a última cabe.
+ */
+function recentMessages(all: UIMessage[]): UIMessage[] | null {
+  const valid = all
+    .filter((m) => (m.role === "user" || m.role === "assistant" || m.role === "system") && Array.isArray(m.parts))
+    .map((m) => ({ ...m, parts: m.parts.filter((part) => typeof part === "object" && part !== null && !isRemoteFile(part)) }))
+    .filter((m) => m.parts.length > 0)
+    .slice(-MAX_CHAT_MESSAGES);
+  let start = valid.length;
+  let chars = 0;
+  while (start > 0) {
+    chars += JSON.stringify(valid[start - 1]).length;
+    if (chars > MAX_CHAT_CHARS) break;
+    start--;
+  }
+  if (valid.length > 0 && start === valid.length) return null;
+  // Só quando houve corte: alguns provedores recusam uma conversa que começa pela resposta do assistente.
+  if (start > 0 || valid.length < all.length) {
+    const firstUser = valid.findIndex((m, i) => i >= start && m.role === "user");
+    if (firstUser > 0) start = firstUser;
+  }
+  return valid.slice(start);
+}
+
 export async function POST(request: Request) {
   const user = await getApiUser(request);
   if (!user) return new Response("Unauthorized", { status: 401 });
@@ -34,10 +66,8 @@ export async function POST(request: Request) {
   const parsed = body.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return new Response("Bad request", { status: 400 });
   const { threadId, providerId, model, reasoning } = parsed.data;
-  const messages = parsed.data.messages
-    .filter((message) => message.role === "user" || message.role === "assistant" || message.role === "system")
-    .slice(-MAX_CHAT_MESSAGES);
-  if (JSON.stringify(messages).length > MAX_CHAT_CHARS) return new Response("Payload too large", { status: 413 });
+  const messages = recentMessages(parsed.data.messages);
+  if (!messages) return new Response("Payload too large", { status: 413 });
 
   const thread = await db.chatThread.findFirst({ where: { id: threadId, userId: user.id } });
   if (!thread) return new Response("Not found", { status: 404 });

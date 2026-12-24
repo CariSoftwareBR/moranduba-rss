@@ -18,6 +18,7 @@ import {
   type RuleAction,
 } from "@/lib/rules/engine";
 import { compile, inScope, writeActions } from "@/lib/rules/apply";
+import { timedRegexTester } from "@/lib/rules/timed-regex";
 import { assertWebhookUrl, sendWebhook } from "@/lib/rules/webhook";
 
 // Mensagens do zod são chaves de rules.errors.
@@ -135,7 +136,8 @@ async function candidates(userId: string, scope: { scope: string; scopeId: strin
   const [articles, subscriptions] = await Promise.all([
     db.article.findMany({
       where: {
-        feed: { subscriptions: { some: { userId } } },
+        // A pasta entra na consulta: filtrar depois do `take` perderia os artigos dela para feeds mais movimentados.
+        feed: { subscriptions: { some: { userId, ...(scope.scope === "folder" && scope.scopeId ? { folderId: scope.scopeId } : {}) } } },
         ...(scope.scope === "feed" && scope.scopeId ? { feedId: scope.scopeId } : {}),
         ...(opts.since ? { publishedAt: { gte: opts.since } } : {}),
       },
@@ -168,7 +170,7 @@ export async function previewRuleAction(input: RuleDraft) {
   const parsed = draftSchema.safeParse(input);
   if (!parsed.success) return fail(parsed.error);
   const { scope, scopeId, matchAll, conditions } = parsed.data;
-  const test = compileRule({ matchAll, conditions });
+  const test = compileRule({ matchAll, conditions }, timedRegexTester);
   const since = new Date(Date.now() - PREVIEW_DAYS * 86400000);
   const pool = await candidates(user.id, { scope, scopeId: scopeId ?? null }, { since, take: PREVIEW_MAX });
   const matches = pool.filter(({ candidate }) => test(candidate));

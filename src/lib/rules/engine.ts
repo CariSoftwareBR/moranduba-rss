@@ -133,8 +133,19 @@ export function parseActions(json: string): RuleAction[] {
   }
 }
 
-/** Compila a regra uma vez (regex incluída) e devolve o predicado. Condições inválidas nunca casam. */
-export function compileRule(rule: { matchAll: boolean; conditions: RuleCondition[] }): (a: RuleArticle) => boolean {
+const plainRegexTester = (source: string) => {
+  const re = new RegExp(source, "iu");
+  return (text: string) => re.test(text);
+};
+
+/**
+ * Compila a regra uma vez (regex incluída) e devolve o predicado. Condições inválidas nunca casam.
+ * No servidor, passe `timedRegexTester`: este módulo também vai para o navegador, sem node:vm.
+ */
+export function compileRule(
+  rule: { matchAll: boolean; conditions: RuleCondition[] },
+  regexTester: (source: string) => (text: string) => boolean = plainRegexTester,
+): (a: RuleArticle) => boolean {
   const tests = rule.conditions.map((c): ((a: RuleArticle) => boolean) => {
     if (c.field === "score") {
       const limit = Number(c.value);
@@ -143,8 +154,8 @@ export function compileRule(rule: { matchAll: boolean; conditions: RuleCondition
     const field = c.field;
     if (c.op === "regex") {
       if (!isSafeRegex(c.value)) return () => false;
-      const re = new RegExp(c.value, "iu");
-      return (a) => re.test(fieldText(a, field).slice(0, MAX_REGEX_INPUT));
+      const matches = regexTester(c.value);
+      return (a) => matches(fieldText(a, field).slice(0, MAX_REGEX_INPUT));
     }
     const needle = normalizeText(c.value);
     switch (c.op) {

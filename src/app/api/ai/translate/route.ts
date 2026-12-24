@@ -8,7 +8,7 @@ import { getUserSettings } from "@/lib/app-settings";
 import { resolveModel } from "@/lib/ai/providers";
 import { sanitizeArticleHtml } from "@/lib/feeds/sanitize";
 import { articleHtml, errorMessage, languageInstruction, languageName } from "@/lib/ai/content";
-import { aiStreamHeaders } from "@/lib/ai/stream";
+import { aiStreamHeaders, isCompleteAnswer } from "@/lib/ai/stream";
 import { aiQuotaResponse, allowSharedAiCall } from "@/lib/ai/quota";
 
 const body = z.object({ articleId: z.string(), force: z.boolean().optional() });
@@ -33,7 +33,6 @@ export async function POST(request: Request) {
   } catch (err) {
     return Response.json({ error: errorMessage(err, await getLocale()) }, { status: 400 });
   }
-  if (!allowSharedAiCall(user.id, resolved.provider.userId == null)) return aiQuotaResponse();
 
   const cacheKey = {
     articleId,
@@ -51,6 +50,8 @@ export async function POST(request: Request) {
       });
     }
   }
+  // Depois do cache: reler um texto pronto não gasta a chave compartilhada.
+  if (!allowSharedAiCall(user.id, resolved.provider.userId == null)) return aiQuotaResponse();
 
   const result = streamText({
     model: resolved.model,
@@ -61,9 +62,9 @@ Traduza SOMENTE o texto visível, preservando o sentido e o tom. Mantenha exatam
 ${languageInstruction(settings.language)}`,
     prompt: articleHtml(article),
     maxOutputTokens: 6000,
-    onFinish: async ({ text }) => {
-      // Texto interrompido pela metade não vai para o cache.
-      if (request.signal.aborted || !text.trim()) return;
+    onFinish: async ({ text, finishReason }) => {
+      // Texto interrompido pela metade (pela pessoa ou pelo limite de tokens) não vai para o cache.
+      if (request.signal.aborted || !text.trim() || !isCompleteAnswer(finishReason)) return;
       // A saída do modelo pode ter sido induzida pelo artigo: o cache guarda só HTML saneado.
       const content = sanitizeArticleHtml(text, article.url);
       await db.articleSummary.upsert({

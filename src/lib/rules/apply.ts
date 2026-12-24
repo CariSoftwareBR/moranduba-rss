@@ -15,6 +15,7 @@ import {
   type RuleArticle,
   type WebhookFormat,
 } from "./engine";
+import { timedRegexTester } from "./timed-regex";
 import { sendWebhook } from "./webhook";
 
 /** "ingest": logo após baixar (regras de texto). "classified": após a IA dar nota (regras com nota). */
@@ -35,7 +36,7 @@ export function compile(rule: Rule): CompiledRule | null {
   const conditions = parseConditions(rule.conditions);
   const actions = parseActions(rule.actions);
   if (conditions.length === 0 || actions.length === 0) return null;
-  return { rule, actions, test: compileRule({ matchAll: rule.matchAll, conditions }), scoreBased: needsScore(conditions) };
+  return { rule, actions, test: compileRule({ matchAll: rule.matchAll, conditions }, timedRegexTester), scoreBased: needsScore(conditions) };
 }
 
 type Subscription = { feedId: string; folderId: string | null };

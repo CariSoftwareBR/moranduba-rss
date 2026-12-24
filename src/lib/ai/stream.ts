@@ -9,3 +9,6 @@ export const aiStreamHeaders = (modelId: string) => ({
   "content-encoding": "identity",
   "x-accel-buffering": "no",
 });
+
+/** O modelo terminou por conta própria? Cortado no limite de tokens, filtrado ou com erro, o texto está incompleto. */
+export const isCompleteAnswer = (finishReason: string) => !["length", "content-filter", "error"].includes(finishReason);

@@ -70,7 +70,7 @@ ${settings.interests}`,
             }),
           ),
       );
-      count += output?.items.length ?? 0;
+      count += (output?.items ?? []).filter((it) => valid.has(it.id)).length;
       scored.push(...(output?.items ?? []).filter((it) => valid.has(it.id)).map((it) => it.id));
     } catch (err) {
       // Um lote que falha não descarta os seguintes. O que ficou sem nota volta em classifyPending.
@@ -84,17 +84,26 @@ ${settings.interests}`,
 
 const PENDING_PER_USER = 100;
 
+/** Rodadas seguidas sem nenhuma nota (provedor fora do ar, resposta inválida), em memória. */
+const stalled = new Map<string, { count: number; retryAt: number; settingsAt: number }>();
+const STALL_BASE_MS = 5 * 60_000;
+const STALL_MAX_MS = 60 * 60_000;
+
 /**
  * Artigos recentes ainda sem nota (falha do provedor, ou um lote que passou do teto).
- * Cada rodada pega um pedaço; o minuto seguinte continua de onde parou.
+ * Cada rodada pega um pedaço; o minuto seguinte continua de onde parou. Se nada recebeu nota, a
+ * próxima tentativa espera cada vez mais (até 1 h): repetir a cada minuto só gastaria a chave.
  */
 export async function classifyPending(limit = PENDING_PER_USER) {
   const since = new Date(Date.now() - 7 * 86400000);
   const users = await db.userSettings.findMany({
     where: { classifyEnabled: true, interests: { not: null } },
-    select: { userId: true },
+    select: { userId: true, updatedAt: true },
   });
-  for (const { userId } of users) {
+  for (const { userId, updatedAt } of users) {
+    // Mudou as configurações (outro provedor, outros interesses): tenta já.
+    const previous = stalled.get(userId)?.settingsAt === updatedAt.getTime() ? stalled.get(userId) : undefined;
+    if (previous && previous.retryAt > Date.now()) continue;
     const pending = await db.article.findMany({
       where: {
         publishedAt: { gte: since },
@@ -105,7 +114,23 @@ export async function classifyPending(limit = PENDING_PER_USER) {
       orderBy: { publishedAt: "desc" },
       take: limit,
     });
-    if (pending.length) await classifyForUser(userId, pending.map((a) => a.id));
+    const scored = pending.length ? await classifySafely(userId, pending.map((a) => a.id)) : 0;
+    if (pending.length === 0 || scored > 0) {
+      stalled.delete(userId);
+      continue;
+    }
+    const count = (previous?.count ?? 0) + 1;
+    stalled.set(userId, { count, retryAt: Date.now() + Math.min(STALL_BASE_MS * 2 ** (count - 1), STALL_MAX_MS), settingsAt: updatedAt.getTime() });
+  }
+}
+
+/** O problema de um usuário (sem provedor, sem modelo) não impede a classificação dos seguintes. */
+async function classifySafely(userId: string, articleIds: string[]) {
+  try {
+    return await classifyForUser(userId, articleIds);
+  } catch (err) {
+    console.error(`[ai:classify] user=${userId}`, errorMessage(err));
+    return 0;
   }
 }
 
@@ -120,5 +145,5 @@ export async function classifyNewArticles(articleIds: string[]) {
     },
     select: { userId: true },
   });
-  for (const { userId } of users) await classifyForUser(userId, articleIds);
+  for (const { userId } of users) await classifySafely(userId, articleIds);
 }

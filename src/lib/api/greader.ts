@@ -70,6 +70,21 @@ async function authenticate(request: Request) {
   return userFromAppPassword(token);
 }
 
+/** Data vinda do cliente, em ms. Limitada ao ano 9999: além disso o Date é inválido e a consulta falha. */
+const clientDate = (ms: number) => new Date(Math.min(ms, 253402300799000));
+
+/**
+ * Posição da próxima página: "<data em ms>_<id>" do último item. Um deslocamento pularia itens
+ * quando o cliente marca como lida a página que acabou de baixar. Números puros (deslocamento)
+ * continuam aceitos, para uma sincronização que estava no meio durante a atualização.
+ */
+function parseContinuation(value: string | null) {
+  const cursor = /^(-?\d{1,15})_([\w-]{1,64})$/.exec(value ?? "");
+  if (cursor) return { after: { publishedAt: clientDate(Number(cursor[1])), id: cursor[2] }, skip: 0 };
+  const skip = Number(value);
+  return { after: null, skip: Number.isSafeInteger(skip) && skip > 0 ? skip : 0 };
+}
+
 /** Filtro de artigos de um stream do usuário. `null` = stream desconhecido. */
 async function streamWhere(userId: string, rawStream: string): Promise<Prisma.ArticleWhereInput | null> {
   const stream = normalizeStream(rawStream);
@@ -104,20 +119,26 @@ async function queryStream(user: ApiUser, p: URLSearchParams, stream: string) {
   }
   const ot = Number(p.get("ot"));
   const nt = Number(p.get("nt"));
-  if (ot > 0) and.push({ publishedAt: { gte: new Date(ot * 1000) } });
-  if (nt > 0) and.push({ publishedAt: { lte: new Date(nt * 1000) } });
+  if (ot > 0) and.push({ publishedAt: { gte: clientDate(ot * 1000) } });
+  if (nt > 0) and.push({ publishedAt: { lte: clientDate(nt * 1000) } });
 
   const n = Math.min(MAX_ITEMS, Math.max(1, Number(p.get("n")) || 20));
-  const offset = Math.max(0, Number(p.get("c")) || 0);
   const direction = p.get("r") === "o" ? "asc" : "desc";
+  const { after, skip } = parseContinuation(p.get("c"));
+  if (after) {
+    const beyond = direction === "asc" ? "gt" : "lt";
+    and.push({ OR: [{ publishedAt: { [beyond]: after.publishedAt } }, { publishedAt: after.publishedAt, id: { [beyond]: after.id } }] });
+  }
   const rows = await db.article.findMany({
     where: { AND: and },
     orderBy: [{ publishedAt: direction }, { id: direction }],
-    skip: offset,
+    skip,
     take: n + 1,
     select: { id: true, publishedAt: true },
   });
-  return { rows: rows.slice(0, n), continuation: rows.length > n ? String(offset + n) : undefined };
+  const page = rows.slice(0, n);
+  const last = page.at(-1);
+  return { rows: page, continuation: rows.length > n && last ? `${last.publishedAt.getTime()}_${last.id}` : undefined };
 }
 
 async function itemsJson(user: ApiUser, articleIds: string[]) {
@@ -238,9 +259,10 @@ async function markAllAsRead(user: ApiUser, p: URLSearchParams) {
   const where = await streamWhere(user.id, p.get("s") ?? READING_LIST);
   if (!where) return text("Not found", 404);
   const ts = Number(p.get("ts"));
-  const cutoff = ts > 0 ? new Date(Math.floor(ts / 1000)) : new Date();
+  // Sem `ts`, tudo o que já chegou (inclusive itens com a data adiantada pelo feed).
+  const until = ts > 0 ? { publishedAt: { lte: clientDate(Math.floor(ts / 1000)) } } : { createdAt: { lte: new Date() } };
   const rows = await db.article.findMany({
-    where: { AND: [where, { publishedAt: { lte: cutoff } }, { NOT: { states: { some: { userId: user.id, isRead: true } } } }] },
+    where: { AND: [where, until, { NOT: { states: { some: { userId: user.id, isRead: true } } } }] },
     select: { id: true },
   });
   await setArticleStates(user.id, rows.map((r) => r.id), { isRead: true });
@@ -309,6 +331,7 @@ async function renameTag(user: ApiUser, p: URLSearchParams) {
   const dest = normalizeStream(p.get("dest") ?? "");
   const name = dest.startsWith(LABEL) ? dest.slice(LABEL.length).trim().slice(0, 60) : "";
   if (!folder || !name) return text("Bad request", 400);
+  if (await db.folder.count({ where: { userId: user.id, name, id: { not: folder.id } } })) return text("Label already exists", 400);
   await db.folder.update({ where: { id: folder.id }, data: { name } });
   return text("OK");
 }
@@ -398,8 +421,13 @@ export async function handleGReader(request: Request, path: string): Promise<Res
     }
     default:
       if (api.startsWith("stream/contents")) {
-        const stream = decodeURIComponent(api.slice("stream/contents".length).replace(/^\//, "")) || p.get("s") || READING_LIST;
-        return streamContents(user, p, stream);
+        let stream: string;
+        try {
+          stream = decodeURIComponent(api.slice("stream/contents".length).replace(/^\//, ""));
+        } catch {
+          return text("Bad request", 400);
+        }
+        return streamContents(user, p, stream || p.get("s") || READING_LIST);
       }
       return text("Not found", 404);
   }
