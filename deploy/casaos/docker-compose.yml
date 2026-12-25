@@ -1,7 +1,7 @@
 name: moranduba-rss
 services:
   moranduba:
-    image: ghcr.io/carisoftwarebr/moranduba-rss:0.1.7
+    image: ghcr.io/carisoftwarebr/moranduba-rss:0.1.12
     restart: unless-stopped
     network_mode: bridge
     environment:
@@ -65,10 +65,10 @@ x-casaos:
   architectures:
     - amd64
     - arm64
-  version: "0.1.7"
-  update_at: "2026-11-11"
+  version: "0.1.12"
+  update_at: "2026-12-24"
   release_notes:
-    en_US: The new version notice now only appears once the update can actually be installed. Moranduba RSS waits until the new version's image is published, checking again every 15 minutes while it is being built.
+    en_US: Security and reliability fixes. Heavy regex rules and malformed feeds, pages or OPML files no longer freeze the server, and the AI chat no longer downloads attachments by URL. Mark all as read, OPML re-import, cover images, long chats and Google Reader sync were also fixed.
   website: https://github.com/CariSoftwareBR/moranduba-rss
   repo: https://github.com/CariSoftwareBR/moranduba-rss
   support: https://github.com/CariSoftwareBR/moranduba-rss/issues
