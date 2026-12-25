@@ -8,7 +8,7 @@ services:
       PROXY_AUTH_WHITELIST: "/api/greader,/api/greader/*,/api/fever,/api/fever/*,/manifest.webmanifest,/sw.js,/icons/*"
 
   server:
-    image: ghcr.io/carisoftwarebr/moranduba-rss:0.1.7@sha256:1b5ea43d94663f85803f0ece4ed7d8a87c1adf41eed090578d54687354528b31
+    image: ghcr.io/carisoftwarebr/moranduba-rss:0.1.12@sha256:0dd5a5e7a1cbb227f6cc5ca91b9d8c7353bc4959387bfe0db59f38ba1abeac32
     user: "1000:1000"
     restart: on-failure
     environment:
