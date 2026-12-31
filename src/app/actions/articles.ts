@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { getTranslations } from "next-intl/server";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/session";
-import { accessibleArticles, markStorySiblingsRead, markStorySiblingsReadMany, setArticleStates } from "@/lib/article-state";
+import { accessibleArticles, markMatchingRead, markStorySiblingsRead, markStorySiblingsReadMany, setArticleStates } from "@/lib/article-state";
 import { nextUnreadFeedId, orderedSidebarFeeds } from "@/lib/feeds/next-unread";
 import { articleScopeWhere, getArticle, getSidebarData, listArticles, type ArticleScope, type ListCursor } from "@/lib/queries";
 
@@ -79,24 +79,15 @@ export async function setSaved(articleId: string, isSaved: boolean) {
 export async function markAllRead(scope: ArticleScope) {
   const user = await requireUser();
   const cutoff = new Date();
-  const rows = await db.article.findMany({
-    where: {
-      AND: [
-        await articleScopeWhere(user.id, scope),
-        { createdAt: { lte: cutoff } },
-        { NOT: { states: { some: { userId: user.id, isRead: true } } } },
-      ],
-    },
-    select: { id: true },
+  const count = await markMatchingRead(user.id, {
+    AND: [await articleScopeWhere(user.id, scope), { createdAt: { lte: cutoff } }],
   });
-  const ids = rows.map((row) => row.id);
-  if (ids.length > 0) {
-    await setArticleStates(user.id, ids, { isRead: true });
+  if (count > 0) {
     // Ação rara: invalida também o cache do roteador (o "Voltar" não mostra o estado antigo).
     revalidatePath("/", "layout");
   }
   const nextFeedId = scope.kind === "feed" ? await findNextUnreadFeedId(user.id, scope.feedId) : null;
-  return { count: ids.length, nextFeedId };
+  return { count, nextFeedId };
 }
 
 async function findNextUnreadFeedId(userId: string, currentFeedId: string) {

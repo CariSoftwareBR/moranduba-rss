@@ -1,6 +1,7 @@
 import Link from "next/link";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+import { isInternalMarkdownHref, isSafeMarkdownHref } from "@/lib/markdown-href";
 import { cn } from "@/lib/utils";
 
 export function Markdown({ children, className }: { children: string; className?: string }) {
@@ -10,7 +11,9 @@ export function Markdown({ children, className }: { children: string; className?
         remarkPlugins={[remarkGfm]}
         components={{
           a: ({ href = "", children }) =>
-            href.startsWith("/") ? (
+            !isSafeMarkdownHref(href) ? (
+              <span>{children}</span>
+            ) : isInternalMarkdownHref(href) ? (
               <Link href={href}>{children}</Link>
             ) : (
               <a href={href} target="_blank" rel="noopener noreferrer">

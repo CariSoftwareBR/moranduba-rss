@@ -187,7 +187,8 @@ export async function listArticles(
   };
   const cursor = opts.cursor ?? null;
   const { groupStories } = await getUserSettings(userId);
-  const group = (items: ArticleListItem[]) => (groupStories ? groupByStory(items) : items);
+  const group = <T extends { id: string; storyId: string | null; title: string; isRead: boolean; feed: { title: string }; related: RelatedSource[] }>(items: T[]) =>
+    groupStories ? groupByStory(items) : items;
 
   /**
    * Busca por assunto: na primeira página, depois dos resultados por palavra, entram os artigos
@@ -202,21 +203,51 @@ export async function listArticles(
     const known = new Set(items.map((i) => i.id));
     const extra = (matches ?? []).filter((m) => !known.has(m.id));
     if (extra.length === 0) return items;
-    const rows = await db.article.findMany({ where: { id: { in: extra.map((m) => m.id) } }, select: articleSelect(userId) });
+    const rows = await db.article.findMany({ where: { id: { in: extra.map((m) => m.id) } }, select: articleSelectWithoutContent(userId) });
     const byId = new Map(rows.map((r) => [r.id, toListItem(r)]));
     // Reagrupa: um resultado por assunto pode ser outra fonte de um fato já listado.
     return group([...items, ...extra.flatMap((m) => (byId.has(m.id) ? [{ ...byId.get(m.id)!, matchedBySubject: true }] : []))]);
   };
 
   if (scope.kind === "today") {
-    // Ordena por prioridade da IA (quando houver) e depois por data, em memória (só o dia).
-    const rows = await db.article.findMany({ where, select: articleSelectWithoutContent(userId), orderBy: { publishedAt: "desc" } });
-    const sorted = group(rows.map((row) => toListItem(row)).sort(todayOrder));
+    // Ordena por prioridade da IA e agrupa o dia com chaves leves; o restante da linha só entra na página.
+    const rows = await db.article.findMany({
+      where,
+      select: {
+        id: true,
+        title: true,
+        publishedAt: true,
+        storyId: true,
+        feed: { select: { title: true } },
+        states: { where: { userId }, select: { isRead: true, priorityScore: true } },
+      },
+      orderBy: { publishedAt: "desc" },
+    });
+    const keyed = rows.map((row) => ({
+      id: row.id,
+      title: row.title,
+      publishedAt: row.publishedAt,
+      storyId: row.storyId,
+      isRead: row.states[0]?.isRead ?? false,
+      feed: row.feed,
+      priorityScore: row.states[0]?.priorityScore ?? null,
+      related: [] as RelatedSource[],
+    }));
+    const sorted = group(keyed.sort(todayOrder));
     const at = cursor ? { id: cursor.id, publishedAt: new Date(cursor.publishedAt), priorityScore: cursor.score ?? null } : null;
     const rest = at ? sorted.filter((item) => todayOrder(at, item) < 0) : sorted;
-    const items = rest.slice(0, PAGE_SIZE);
+    const page = rest.slice(0, PAGE_SIZE);
     const hasMore = rest.length > PAGE_SIZE;
-    return { items: await withSemantic(await withExcerpts(items)), hasMore, nextCursor: hasMore ? cursorOf(items.at(-1)!) : null };
+    const full = page.length
+      ? await db.article.findMany({ where: { id: { in: page.map((item) => item.id) } }, select: articleSelectWithoutContent(userId) })
+      : [];
+    const byId = new Map(full.map((row) => [row.id, toListItem(row)]));
+    const items = page.flatMap((item) => {
+      const listed = byId.get(item.id);
+      return listed ? [{ ...listed, related: item.related }] : [];
+    });
+    const last = page.at(-1);
+    return { items: await withExcerpts(await withSemantic(items)), hasMore, nextCursor: hasMore && last ? cursorOf(last) : null };
   }
 
   const after: Prisma.ArticleWhereInput = cursor
@@ -224,14 +255,14 @@ export async function listArticles(
     : {};
   const rows = await db.article.findMany({
     where: { AND: [where, after] },
-    select: articleSelect(userId),
+    select: articleSelectWithoutContent(userId),
     orderBy: [{ publishedAt: "desc" }, { id: "desc" }],
     take: PAGE_SIZE + 1,
   });
   const page = rows.slice(0, PAGE_SIZE);
   const hasMore = rows.length > PAGE_SIZE;
   return {
-    items: await withSemantic(group(page.map(toListItem))),
+    items: await withExcerpts(await withSemantic(group(page.map(toListItem)))),
     hasMore,
     // Do último registro buscado (não do último exibido: o agrupamento pode juntar os do fim).
     nextCursor: hasMore ? cursorOf({ id: page.at(-1)!.id, publishedAt: page.at(-1)!.publishedAt }) : null,

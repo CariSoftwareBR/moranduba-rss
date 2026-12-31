@@ -1,9 +1,9 @@
 import { db } from "@/lib/db";
 import { sanitizeArticleHtml } from "@/lib/feeds/sanitize";
 import { readFormBody } from "@/lib/api/form-body";
-import { userFromFeverKey, type ApiUser } from "@/lib/api/tokens";
+import { isAppPasswordBusy, userFromFeverKey, type ApiUser } from "@/lib/api/tokens";
 import { articleIdsFromNums, ensureMissingRefs, refIdFromNum, refNums } from "@/lib/api/refs";
-import { accessibleArticles, setArticleStates } from "@/lib/article-state";
+import { accessibleArticles, markMatchingRead, setArticleStates } from "@/lib/article-state";
 
 // API Fever (https://feedafever.com/api): usada por Reeder, Unread, ReadKit, Fiery Feeds etc.
 // Ids são inteiros; a autenticação é api_key = md5("email:senha de aplicativo") no corpo do POST.
@@ -132,17 +132,19 @@ async function mark(user: ApiUser, p: URLSearchParams) {
     scope = folderId ? { feed: { subscriptions: { some: { userId: user.id, folderId } } } } : null;
   }
   if (!scope) return;
-  const rows = await db.article.findMany({
-    where: { AND: [scope, until, { NOT: { states: { some: { userId: user.id, isRead: true } } } }] },
-    select: { id: true },
-  });
-  await setArticleStates(user.id, rows.map((r) => r.id), { isRead: true });
+  await markMatchingRead(user.id, { AND: [scope, until] });
 }
 
 async function handle(request: Request) {
   const p = await params(request);
   if (!p) return new Response("Payload too large", { status: 413 });
-  const user = await userFromFeverKey(p.get("api_key"));
+  let user;
+  try {
+    user = await userFromFeverKey(p.get("api_key"));
+  } catch (error) {
+    if (isAppPasswordBusy(error)) return new Response("Service Unavailable", { status: 503 });
+    throw error;
+  }
   const base = { api_version: 3, auth: user ? 1 : 0 };
   if (!user) return Response.json(base);
 

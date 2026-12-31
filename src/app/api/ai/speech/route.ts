@@ -8,6 +8,7 @@ import { articleText, errorMessage } from "@/lib/ai/content";
 import { localizeError, LocalizedError } from "@/lib/localized-error";
 import { mergeAudioParts, requestSpeech, resolveTtsProvider, ttsMimeType, usesSharedKey } from "@/lib/ai/tts";
 import { aiQuotaResponse, allowSharedAiCall } from "@/lib/ai/quota";
+import { jsonBodyError, MAX_AI_JSON_BYTES, readJsonBody } from "@/lib/api/json-body";
 
 const body = z.object({
   articleId: z.string(),
@@ -20,7 +21,9 @@ const body = z.object({
 export async function POST(request: Request) {
   const user = await getApiUser(request);
   if (!user) return new Response("Unauthorized", { status: 401 });
-  const parsed = body.safeParse(await request.json().catch(() => null));
+  const raw = await readJsonBody(request, MAX_AI_JSON_BYTES);
+  if (!raw.ok) return jsonBodyError(raw.status);
+  const parsed = body.safeParse(raw.value);
   if (!parsed.success) return new Response("Bad request", { status: 400 });
   const article = await db.article.findFirst({
     where: { id: parsed.data.articleId, ...accessibleArticles(user.id) },

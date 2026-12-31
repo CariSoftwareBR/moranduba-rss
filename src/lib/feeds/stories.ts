@@ -63,7 +63,25 @@ type Candidate = { id: string; feedId: string; storyId: string | null; published
  * Liga cada artigo novo ao artigo mais parecido de OUTRO feed publicado perto dele.
  * O primeiro artigo de um grupo empresta o próprio id como storyId.
  */
+const globalForStories = globalThis as unknown as { morandubaAssignStories?: Promise<unknown> };
+
 export async function assignStories(articleIds: string[]) {
+  if (articleIds.length === 0) return 0;
+  // Refreshes paralelos (até 4 feeds) não podem ler o pool antes um do outro gravar o storyId.
+  const previous = globalForStories.morandubaAssignStories ?? Promise.resolve();
+  let release!: () => void;
+  globalForStories.morandubaAssignStories = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await previous.catch(() => {});
+  try {
+    return await assignStoriesUnlocked(articleIds);
+  } finally {
+    release();
+  }
+}
+
+async function assignStoriesUnlocked(articleIds: string[]) {
   if (articleIds.length === 0) return 0;
   // Ordena e exclui aqui, não no banco: com uma lista de ids, `orderBy` e `notIn` impedem o Prisma de
   // dividir a consulta, e o SQLite a recusa a partir de cerca de mil ids.

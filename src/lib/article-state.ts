@@ -1,5 +1,7 @@
 import "server-only";
+import type { Prisma } from "@/generated/prisma/client";
 import { db, getDbProvider } from "@/lib/db";
+import { isUniqueConflict } from "@/lib/db-errors";
 
 /** Só artigos de feeds que o usuário assina, ou que ele salvou. */
 export function accessibleArticles(userId: string) {
@@ -27,7 +29,17 @@ export async function setArticleStates(
     ...(change.isSaved !== undefined ? { isSaved: change.isSaved, savedAt: change.isSaved ? now : null } : {}),
   };
   for (let i = 0; i < ids.length; i += 500) {
-    const chunk = ids.slice(i, i + 500);
+    await writeArticleStateChunk(userId, ids.slice(i, i + 500), data);
+  }
+  return ids.length;
+}
+
+async function writeArticleStateChunk(
+  userId: string,
+  chunk: string[],
+  data: { isRead?: boolean; readAt?: Date | null; isSaved?: boolean; savedAt?: Date | null },
+) {
+  try {
     await db.$transaction(async (tx) => {
       if (getDbProvider() === "postgresql") {
         // Duas marcas ao mesmo tempo não derrubam a transação. O SQLite não aceita skipDuplicates;
@@ -46,8 +58,40 @@ export async function setArticleStates(
       const missing = chunk.filter((articleId) => !known.has(articleId));
       if (missing.length) await tx.userArticle.createMany({ data: missing.map((articleId) => ({ userId, articleId, ...data })) });
     });
+  } catch (error) {
+    // WAL: duas marcas do mesmo artigo novo podem criar a linha juntas. A segunda relê e grava.
+    if (getDbProvider() !== "sqlite" || !isUniqueConflict(error)) throw error;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try {
+        await db.$transaction(async (tx) => {
+          await tx.userArticle.updateMany({ where: { userId, articleId: { in: chunk } }, data });
+          const existing = await tx.userArticle.findMany({ where: { userId, articleId: { in: chunk } }, select: { articleId: true } });
+          const known = new Set(existing.map((row) => row.articleId));
+          const missing = chunk.filter((articleId) => !known.has(articleId));
+          if (missing.length) await tx.userArticle.createMany({ data: missing.map((articleId) => ({ userId, articleId, ...data })) });
+        });
+        return;
+      } catch (retryError) {
+        if (!isUniqueConflict(retryError) || attempt === 2) throw retryError;
+      }
+    }
   }
-  return ids.length;
+}
+
+/** Marca como lidos os artigos do filtro, em lotes, sem montar a lista inteira de ids. */
+export async function markMatchingRead(userId: string, where: Prisma.ArticleWhereInput) {
+  let count = 0;
+  for (;;) {
+    const rows = await db.article.findMany({
+      where: { AND: [where, { NOT: { states: { some: { userId, isRead: true } } } }] },
+      select: { id: true },
+      take: 500,
+    });
+    if (rows.length === 0) return count;
+    const marked = await setArticleStates(userId, rows.map((row) => row.id), { isRead: true });
+    count += marked;
+    if (marked === 0) return count;
+  }
 }
 
 /** Ao ler um artigo agrupado, as outras fontes do mesmo fato (nos feeds do usuário) também contam como lidas. */

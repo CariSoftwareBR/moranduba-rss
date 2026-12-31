@@ -1,5 +1,6 @@
 import "server-only";
 import { db } from "@/lib/db";
+import { isUniqueConflict } from "@/lib/db-errors";
 
 /** Ids numéricos dos artigos, criando os que faltarem (artigos anteriores à migration ou criados fora do ingest). */
 export async function articleNums(articleIds: string[]): Promise<Map<string, number>> {
@@ -48,7 +49,15 @@ export async function ensureMissingRefs(userId: string) {
     orderBy: [{ createdAt: "asc" }, { id: "asc" }],
     take: 5000,
   });
-  for (const { id } of missing) {
-    await db.articleRef.upsert({ where: { articleId: id }, create: { articleId: id }, update: {} });
+  for (let i = 0; i < missing.length; i += 500) {
+    const chunk = missing.slice(i, i + 500);
+    try {
+      await db.articleRef.createMany({ data: chunk.map(({ id }) => ({ articleId: id })) });
+    } catch (error) {
+      if (!isUniqueConflict(error)) throw error;
+      for (const { id } of chunk) {
+        await db.articleRef.upsert({ where: { articleId: id }, create: { articleId: id }, update: {} });
+      }
+    }
   }
 }
