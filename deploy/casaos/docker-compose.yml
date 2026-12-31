@@ -1,7 +1,7 @@
 name: moranduba-rss
 services:
   moranduba:
-    image: ghcr.io/carisoftwarebr/moranduba-rss:0.1.14
+    image: ghcr.io/carisoftwarebr/moranduba-rss:0.1.15
     restart: unless-stopped
     network_mode: bridge
     environment:
@@ -65,10 +65,10 @@ x-casaos:
   architectures:
     - amd64
     - arm64
-  version: "0.1.14"
+  version: "0.1.15"
   update_at: "2026-12-31"
   release_notes:
-    en_US: Maintenance release. Updates the libraries the app uses, with no known vulnerabilities in them. E-mail sending now refuses malformed addresses, so check that your SMTP sender is a valid address.
+    en_US: Bug-fix release. AI routes refuse oversized JSON bodies, generated Markdown no longer opens unsafe links, and app-password APIs return 503 when the password queue is full. Lists load less article HTML, mark-all-as-read works in batches, and concurrent feed updates no longer split the same story.
   website: https://github.com/CariSoftwareBR/moranduba-rss
   repo: https://github.com/CariSoftwareBR/moranduba-rss
   support: https://github.com/CariSoftwareBR/moranduba-rss/issues
