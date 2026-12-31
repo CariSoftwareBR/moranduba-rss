@@ -6,9 +6,9 @@ import { discoverFeeds } from "@/lib/feeds/discover";
 import { subscribe } from "@/lib/feeds/refresh";
 import { localizeError } from "@/lib/localized-error";
 import { readFormBody } from "./form-body";
-import { userFromAppPassword, type ApiUser } from "./tokens";
+import { isAppPasswordBusy, userFromAppPassword, type ApiUser } from "./tokens";
 import { articleIdsFromNums, articleNums, ensureMissingRefs } from "./refs";
-import { accessibleArticles, setArticleStates } from "@/lib/article-state";
+import { accessibleArticles, markMatchingRead, setArticleStates } from "@/lib/article-state";
 
 // Implementação do protocolo "Google Reader" como descrito por FreshRSS/Inoreader/The Old Reader.
 // Base URL para os clientes: https://<host>/api/greader
@@ -25,6 +25,7 @@ const text = (body: string, status = 200) => new Response(body, { status, header
 const json = (body: unknown) => Response.json(body, { headers: { "cache-control": "private, no-store" } });
 const unauthorized = () => text("Error=BadAuthentication", 401);
 const tooLarge = () => text("Payload too large", 413);
+const busy = () => text("Service Unavailable", 503);
 
 /** "user/1234/state/…" e "user/-/state/…" são equivalentes. */
 const normalizeStream = (s: string) => s.replace(/^user\/[^/]+\//, "user/-/");
@@ -59,7 +60,12 @@ async function readParams(request: Request) {
 async function authenticate(request: Request) {
   const header = request.headers.get("authorization") ?? "";
   const token = /^GoogleLogin\s+auth=(.+)$/i.exec(header)?.[1]?.trim();
-  return userFromAppPassword(token);
+  try {
+    return await userFromAppPassword(token);
+  } catch (error) {
+    if (isAppPasswordBusy(error)) return "busy" as const;
+    throw error;
+  }
 }
 
 /** Data vinda do cliente, em ms. Limitada ao ano 9999: além disso o Date é inválido e a consulta falha. */
@@ -253,11 +259,7 @@ async function markAllAsRead(user: ApiUser, p: URLSearchParams) {
   const ts = Number(p.get("ts"));
   // Sem `ts`, tudo o que já chegou (inclusive itens com a data adiantada pelo feed).
   const until = ts > 0 ? { publishedAt: { lte: clientDate(Math.floor(ts / 1000)) } } : { createdAt: { lte: new Date() } };
-  const rows = await db.article.findMany({
-    where: { AND: [where, until, { NOT: { states: { some: { userId: user.id, isRead: true } } } }] },
-    select: { id: true },
-  });
-  await setArticleStates(user.id, rows.map((r) => r.id), { isRead: true });
+  await markMatchingRead(user.id, { AND: [where, until] });
   return text("OK");
 }
 
@@ -359,12 +361,19 @@ export async function handleGReader(request: Request, path: string): Promise<Res
     if (!body) return tooLarge();
     const p = new URLSearchParams(body);
     const password = p.get("Passwd");
-    const user = await userFromAppPassword(password);
+    let user;
+    try {
+      user = await userFromAppPassword(password);
+    } catch (error) {
+      if (isAppPasswordBusy(error)) return busy();
+      throw error;
+    }
     if (!user || user.email.toLowerCase() !== (p.get("Email") ?? "").trim().toLowerCase()) return unauthorized();
     return text(`SID=${password}\nLSID=null\nAuth=${password}\n`);
   }
 
   const user = await authenticate(request);
+  if (user === "busy") return busy();
   if (!user) return unauthorized();
   const p = await readParams(request);
   if (!p) return tooLarge();

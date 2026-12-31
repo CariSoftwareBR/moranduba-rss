@@ -107,39 +107,79 @@ async function embedBatch(model: EmbeddingModel, values: string[]): Promise<(num
 }
 
 /** Calcula e grava os vetores dos artigos indicados que ainda não têm vetor do modelo atual. */
+/** Artigos cujo vetor está sendo calculado agora ("modelo:artigo"), no mesmo processo. */
+const globalForEmbed = globalThis as unknown as { morandubaEmbedding?: Set<string> };
+const embeddingNow = (globalForEmbed.morandubaEmbedding ??= new Set<string>());
+
+async function waitUntilFree(keys: string[]) {
+  while (keys.some((key) => embeddingNow.has(key))) {
+    await new Promise((resolve) => setTimeout(resolve, 15));
+  }
+}
+
 export async function embedArticles(articleIds: string[], config?: EmbeddingConfig | null) {
   const active = config === undefined ? await getEmbeddingConfig() : config;
   if (!active || articleIds.length === 0) return 0;
-  const wanted = articleIds.filter((id) => !rejected.has(`${active.key}:${id}`));
-  if (wanted.length === 0) return 0;
-  const articles = await db.article.findMany({
-    where: { id: { in: wanted }, NOT: { embedding: { modelKey: active.key } } },
-    select: { id: true, title: true, snippet: true, contentHtml: true },
-  });
-  let done = 0;
-  for (let i = 0; i < articles.length; i += BATCH) {
-    const batch = articles.slice(i, i + BATCH);
-    const embeddings = await embedBatch(active.model, batch.map(embeddingText));
-    if (rejected.size > MAX_REJECTED) rejected.clear();
-    const writes = batch.flatMap((a, j) => {
-      const values = embeddings[j];
-      if (!values) {
-        rejected.add(`${active.key}:${a.id}`);
-        return [];
-      }
-      const vector = vectorToBytes(toVector(values));
-      return [
-        db.articleEmbedding.upsert({
-          where: { articleId: a.id },
-          create: { articleId: a.id, modelKey: active.key, vector },
-          update: { modelKey: active.key, vector, createdAt: new Date() },
-        }),
-      ];
-    });
-    await db.$transaction(writes);
-    done += writes.length;
+  const claimed: string[] = [];
+  const busy: string[] = [];
+  for (const id of articleIds) {
+    const key = `${active.key}:${id}`;
+    if (rejected.has(key)) continue;
+    if (embeddingNow.has(key)) busy.push(id);
+    else {
+      embeddingNow.add(key);
+      claimed.push(id);
+    }
   }
-  return done;
+  try {
+    if (busy.length) {
+      await waitUntilFree(busy.map((id) => `${active.key}:${id}`));
+      for (const id of busy) {
+        const key = `${active.key}:${id}`;
+        if (rejected.has(key) || embeddingNow.has(key)) continue;
+        embeddingNow.add(key);
+        claimed.push(id);
+      }
+    }
+    const wanted = claimed;
+    if (wanted.length === 0) {
+      return busy.length ? db.articleEmbedding.count({ where: { modelKey: active.key, articleId: { in: articleIds } } }) : 0;
+    }
+    const articles = await db.article.findMany({
+      where: { id: { in: wanted }, NOT: { embedding: { modelKey: active.key } } },
+      select: { id: true, title: true, snippet: true, contentHtml: true },
+    });
+    let done = 0;
+    for (let i = 0; i < articles.length; i += BATCH) {
+      const batch = articles.slice(i, i + BATCH);
+      const embeddings = await embedBatch(active.model, batch.map(embeddingText));
+      if (rejected.size > MAX_REJECTED) rejected.clear();
+      const writes = batch.flatMap((a, j) => {
+        const values = embeddings[j];
+        if (!values) {
+          rejected.add(`${active.key}:${a.id}`);
+          return [];
+        }
+        const vector = vectorToBytes(toVector(values));
+        return [
+          db.articleEmbedding.upsert({
+            where: { articleId: a.id },
+            create: { articleId: a.id, modelKey: active.key, vector },
+            update: { modelKey: active.key, vector, createdAt: new Date() },
+          }),
+        ];
+      });
+      await db.$transaction(writes);
+      done += writes.length;
+    }
+    // Quem esperou outra chamada conta o que já ficou gravado, para o retorno continuar sendo "quantos ganharam vetor".
+    if (busy.length) {
+      return db.articleEmbedding.count({ where: { modelKey: active.key, articleId: { in: articleIds } } });
+    }
+    return done;
+  } finally {
+    for (const id of claimed) embeddingNow.delete(`${active.key}:${id}`);
+  }
 }
 
 /** Indexa aos poucos o que falta (artigos recentes primeiro). Chamado pelo agendador. */

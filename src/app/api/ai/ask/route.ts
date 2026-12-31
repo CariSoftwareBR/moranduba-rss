@@ -9,6 +9,7 @@ import { articleText, errorMessage, languageInstruction } from "@/lib/ai/content
 import { aiStreamHeaders } from "@/lib/ai/stream";
 import { aiQuotaResponse, allowSharedAiCall } from "@/lib/ai/quota";
 import { accessibleArticles } from "@/lib/article-state";
+import { jsonBodyError, MAX_ASK_JSON_BYTES, readJsonBody } from "@/lib/api/json-body";
 
 const MAX_HISTORY = 10;
 
@@ -29,7 +30,9 @@ export async function POST(request: Request) {
   const user = await getApiUser(request);
   if (!user) return new Response("Unauthorized", { status: 401 });
 
-  const parsed = body.safeParse(await request.json().catch(() => null));
+  const raw = await readJsonBody(request, MAX_ASK_JSON_BYTES);
+  if (!raw.ok) return jsonBodyError(raw.status);
+  const parsed = body.safeParse(raw.value);
   if (!parsed.success) return new Response("Bad request", { status: 400 });
   const { articleId, question, history } = parsed.data;
 

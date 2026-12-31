@@ -181,7 +181,8 @@ export async function parseFeed(xml: string, feedUrl: string, opts: ParseOptions
   const siteUrl = feedLink ? safeUrl(feedLink, feedUrl) : null;
 
   // Fase 1 (barata): link, data e guid de cada item. A retenção filtra antes do teto, e o teto
-  // fica com os mais novos — um feed antigo-primeiro não esconde o item 201.
+  // fica com os mais novos — um feed antigo-primeiro não esconde o item 201. O hash do conteúdo
+  // só entra depois do teto: item fora dos 200 mais novos não paga SHA-1 do HTML.
   const all = feed.items.map((item) => {
     const itemLink = textOf(item.link);
     const rawLink = itemLink ? safeUrl(itemLink, siteUrl ?? feedUrl) : null;
@@ -192,11 +193,13 @@ export async function parseFeed(xml: string, feedUrl: string, opts: ParseOptions
     const title = textOf(item.title) ?? "";
     // Sem guid/id/link: o conteúdo entra no hash para itens sem título nem data não colidirem entre si.
     const guid = itemGuid(item.guid ?? item.id, link, `${title}|${dateKey}|${rawHtml || item.contentSnippet || ""}`);
-    const contentHash = createHash("sha1").update(`${title}\0${link ?? ""}\0${rawHtml}`).digest("hex");
-    return { item, title, link, rawHtml, publishedAt, hasPublishDate, guid, contentHash };
+    return { item, title, link, rawHtml, publishedAt, hasPublishDate, guid };
   });
   const inWindow = opts.skipBefore ? all.filter((h) => h.publishedAt >= opts.skipBefore!) : all;
-  const heads = capNewest(inWindow, MAX_PARSED_ITEMS);
+  const heads = capNewest(inWindow, MAX_PARSED_ITEMS).map((head) => ({
+    ...head,
+    contentHash: createHash("sha1").update(`${head.title}\0${head.link ?? ""}\0${head.rawHtml}`).digest("hex"),
+  }));
 
   const stored = opts.existing && heads.length ? await opts.existing([...new Set(heads.map((h) => h.guid))]) : null;
   const known: KnownItem[] = [];

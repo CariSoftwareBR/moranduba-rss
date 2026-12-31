@@ -12,6 +12,7 @@ import { parseJsonArray, truncate } from "@/lib/utils";
 import { acquireLock } from "@/lib/jobs/lock";
 import { semanticSearch } from "@/lib/ai/embeddings";
 import { aiQuotaResponse, allowSharedAiCall } from "@/lib/ai/quota";
+import { jsonBodyError, MAX_CHAT_JSON_BYTES, readJsonBody } from "@/lib/api/json-body";
 
 export const maxDuration = 120;
 
@@ -89,7 +90,9 @@ export async function POST(request: Request) {
   const user = await getApiUser(request);
   if (!user) return new Response("Unauthorized", { status: 401 });
 
-  const parsed = body.safeParse(await request.json().catch(() => null));
+  const raw = await readJsonBody(request, MAX_CHAT_JSON_BYTES);
+  if (!raw.ok) return jsonBodyError(raw.status);
+  const parsed = body.safeParse(raw.value);
   if (!parsed.success) return new Response("Bad request", { status: 400 });
   const { threadId, providerId, model, reasoning } = parsed.data;
   const messages = recentMessages(parsed.data.messages);

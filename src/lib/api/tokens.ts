@@ -55,6 +55,18 @@ const fingerprint = (value: string) => createHash("sha256").update(value).digest
 type Field = "secretHash" | "feverKeyHash";
 const whereFor = (field: Field, hash: string) => (field === "secretHash" ? { secretHash: hash } : { feverKeyHash: hash });
 
+/** A fila do scrypt encheu: não é senha errada, o cliente deve tentar de novo. */
+export class AppPasswordBusyError extends Error {
+  constructor() {
+    super("busy");
+    this.name = "AppPasswordBusyError";
+  }
+}
+
+export function isAppPasswordBusy(error: unknown): error is AppPasswordBusyError {
+  return error instanceof AppPasswordBusyError;
+}
+
 async function lookup(value: string, field: Field): Promise<ApiUser | null> {
   // Chave por tipo: a mesma string enviada como senha GReader e como api_key Fever são coisas distintas.
   const cacheKey = `${field}:${value}`;
@@ -69,7 +81,7 @@ async function lookup(value: string, field: Field): Promise<ApiUser | null> {
   if ((rejected.get(key) ?? 0) > now) return null;
 
   const hash = await withScryptSlot(() => storageHash(value));
-  if (hash === null) return null;
+  if (hash === null) throw new AppPasswordBusyError();
   const user = await resolve(whereFor(field, hash));
   if (user) {
     if (validCache.size >= 1000) validCache.delete(validCache.keys().next().value!);
