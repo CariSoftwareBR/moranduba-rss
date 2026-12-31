@@ -18,7 +18,9 @@ const body = z.object({
   // Perguntas e respostas anteriores desta conversa rápida (não é persistida).
   history: z
     .array(z.object({ role: z.enum(["user", "assistant"]), content: z.string().max(8000) }))
-    .max(MAX_HISTORY * 2)
+    // O painel manda a conversa inteira: só as últimas perguntas vão ao modelo. Recusar pelo tamanho
+    // deixaria a conversa sem resposta para sempre.
+    .transform((turns) => turns.slice(-MAX_HISTORY * 2))
     .default([]),
 });
 
@@ -53,7 +55,7 @@ ${languageInstruction(settings.language)}
 <article>
 ${articleText(article, 20000)}
 </article>`,
-    messages: [...history.slice(-MAX_HISTORY * 2), { role: "user" as const, content: question }],
+    messages: [...history, { role: "user" as const, content: question }],
     maxOutputTokens: 1200,
     onError: ({ error }) => console.error("[ai:ask]", errorMessage(error)),
   });

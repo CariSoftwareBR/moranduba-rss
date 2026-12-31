@@ -48,25 +48,40 @@ export function inScope(rule: Pick<Rule, "scope" | "scopeId">, feedId: string, s
   return true;
 }
 
-/** Grava as ações no estado do usuário. Só liga marcadores: uma regra nunca desmarca lido/salvo. */
+const WRITE_BATCH = 200;
+
+/**
+ * Grava as ações no estado do usuário. Só liga marcadores: uma regra nunca desmarca lido/salvo, nem
+ * muda a data de quem já estava lido ou salvo (é ela que ordena os Salvos).
+ */
 export async function writeActions(userId: string, byArticle: Map<string, Set<RuleAction>>) {
   const now = new Date();
-  const writes = [...byArticle].map(([articleId, actions]) => {
-    const data = {
-      ...(actions.has("markRead") ? { isRead: true, readAt: now } : {}),
-      ...(actions.has("save") ? { isSaved: true, savedAt: now } : {}),
-      ...(actions.has("highlight") ? { isHighlighted: true } : {}),
-    };
-    return Object.keys(data).length
-      ? db.userArticle.upsert({
-          where: { userId_articleId: { userId, articleId } },
-          create: { userId, articleId, ...data },
-          update: data,
-        })
-      : null;
-  });
-  const pending = writes.filter((w) => w !== null);
-  for (let i = 0; i < pending.length; i += 200) await db.$transaction(pending.slice(i, i + 200));
+  const entries = [...byArticle];
+  for (let i = 0; i < entries.length; i += WRITE_BATCH) {
+    const batch = entries.slice(i, i + WRITE_BATCH);
+    const states = await db.userArticle.findMany({
+      where: { userId, articleId: { in: batch.map(([articleId]) => articleId) } },
+      select: { articleId: true, isRead: true, isSaved: true },
+    });
+    const stateOf = new Map(states.map((s) => [s.articleId, s]));
+    const pending = batch.flatMap(([articleId, actions]) => {
+      const current = stateOf.get(articleId);
+      const data = {
+        ...(actions.has("markRead") && !current?.isRead ? { isRead: true, readAt: now } : {}),
+        ...(actions.has("save") && !current?.isSaved ? { isSaved: true, savedAt: now } : {}),
+        ...(actions.has("highlight") ? { isHighlighted: true } : {}),
+      };
+      return Object.keys(data).length ? [{ articleId, data }] : [];
+    });
+    const write = ({ articleId, data }: (typeof pending)[number]) =>
+      db.userArticle.upsert({ where: { userId_articleId: { userId, articleId } }, create: { userId, articleId, ...data }, update: data });
+    try {
+      await db.$transaction(pending.map(write));
+    } catch {
+      // Um artigo apagado no meio (retenção) desfaz o lote inteiro: grava os outros um a um.
+      for (const item of pending) await write(item).catch((error) => console.error(`[rules] article=${item.articleId}`, serializeError(error)));
+    }
+  }
 }
 
 /**
@@ -107,6 +122,7 @@ export async function applyRulesToArticles(articleIds: string[], phase: RulePhas
   for (const userId of userIds) {
     const userRules = compiled.filter((r) => r.rule.userId === userId);
     const byArticle = new Map<string, Set<RuleAction>>();
+    const hitsOf = new Map<string, number>();
     for (const entry of userRules) {
       let hits = 0;
       let notified = 0;
@@ -129,11 +145,16 @@ export async function applyRulesToArticles(articleIds: string[], phase: RulePhas
           notifications.push(notify(entry.rule, { id: article.id, title: article.title, url: article.url, feed: article.feed.title, score: candidate.score }));
         }
       }
-      if (hits > 0) {
-        await db.rule.update({ where: { id: entry.rule.id }, data: { hitCount: { increment: hits }, lastHitAt: new Date() } });
-      }
+      if (hits > 0) hitsOf.set(entry.rule.id, hits);
     }
-    if (byArticle.size > 0) await writeActions(userId, byArticle);
+    // O problema de um usuário não impede as regras dos seguintes.
+    try {
+      if (byArticle.size > 0) await writeActions(userId, byArticle);
+      // updateMany: a regra pode ter sido apagada durante a rodada, e isso não é erro.
+      for (const [id, hits] of hitsOf) await db.rule.updateMany({ where: { id }, data: { hitCount: { increment: hits }, lastHitAt: new Date() } });
+    } catch (error) {
+      console.error(`[rules] user=${userId}`, serializeError(error));
+    }
   }
   await Promise.all(notifications);
 }

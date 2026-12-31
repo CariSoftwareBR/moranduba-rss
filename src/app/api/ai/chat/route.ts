@@ -1,4 +1,4 @@
-import { convertToModelMessages, isStepCount, streamText, tool, type UIMessage } from "ai";
+import { consumeStream, convertToModelMessages, isStepCount, streamText, tool, type UIMessage } from "ai";
 import { randomUUID } from "node:crypto";
 import { getLocale, getTranslations } from "next-intl/server";
 import { z } from "zod";
@@ -37,6 +37,10 @@ const isAllowedPart = (part: unknown) => {
   return ["text", "reasoning", "step-start", "dynamic-tool"].includes(type) || type.startsWith("tool-");
 };
 
+/** Busca ou leitura cortada no meio ("Parar"): sem resultado, não serve ao modelo nem à conversa guardada. */
+const isUnfinishedTool = (part: UIMessage["parts"][number]) =>
+  "toolCallId" in part && (part.state === "input-streaming" || part.state === "input-available");
+
 /**
  * As mensagens mais novas que cabem no limite, começando por uma da pessoa. Cortar o começo mantém a
  * conversa viva: recusar pelo tamanho a deixaria sem resposta para sempre. null = nem a última cabe.
@@ -44,7 +48,7 @@ const isAllowedPart = (part: unknown) => {
 function recentMessages(all: UIMessage[]): UIMessage[] | null {
   const valid = all
     .filter((m) => (m.role === "user" || m.role === "assistant" || m.role === "system") && Array.isArray(m.parts))
-    .map((m) => ({ ...m, parts: m.parts.filter(isAllowedPart) }))
+    .map((m) => ({ ...m, parts: m.parts.filter((p) => isAllowedPart(p) && !isUnfinishedTool(p)) }))
     .filter((m) => m.parts.length > 0)
     .slice(-MAX_CHAT_MESSAGES);
   let start = valid.length;
@@ -61,6 +65,24 @@ function recentMessages(all: UIMessage[]): UIMessage[] | null {
     if (firstUser > 0) start = firstUser;
   }
   return valid.slice(start);
+}
+
+/**
+ * "Tentar novamente" manda a mesma pergunta e recebe outra resposta: as que estavam logo depois dela
+ * saem, senão as duas apareceriam ao reabrir a conversa.
+ */
+async function replacedAnswers(threadId: string, messages: UIMessage[]) {
+  const question = messages.findLast((m) => m.role === "user");
+  const stored = question && (await db.chatMessage.findFirst({ where: { id: question.id, threadId }, select: { createdAt: true } }));
+  if (!stored) return [];
+  const after = await db.chatMessage.findMany({
+    where: { threadId, createdAt: { gt: stored.createdAt } },
+    orderBy: { createdAt: "asc" },
+    select: { id: true, role: true },
+  });
+  const next = after.findIndex((m) => m.role !== "assistant");
+  const kept = new Set(messages.map((m) => m.id));
+  return (next === -1 ? after : after.slice(0, next)).map((m) => m.id).filter((id) => !kept.has(id));
 }
 
 export async function POST(request: Request) {
@@ -162,14 +184,9 @@ ${languageInstruction(settings.language)}${context}`,
       tools,
       stopWhen: isStepCount(6),
       ...(reasoning ? { reasoning } : {}),
-      onError: ({ error }) => {
-        void releaseThread();
-        console.error("[ai:chat]", errorMessage(error));
-      },
-      onAbort: () => {
-        void releaseThread();
-        console.warn(`[ai:chat] requisição abortada pelo cliente (thread ${threadId})`);
-      },
+      // "Parar" ou aba fechada: o provedor para de gerar, e o que já chegou é guardado em onEnd.
+      abortSignal: request.signal,
+      onError: ({ error }) => console.error("[ai:chat]", errorMessage(error)),
     });
   } catch (error) {
     await releaseThread();
@@ -178,16 +195,24 @@ ${languageInstruction(settings.language)}${context}`,
 
   return result.toUIMessageStreamResponse({
     originalMessages: messages,
+    // Sem um id do servidor, o navegador inventa outro, e a pergunta seguinte gravaria a resposta de novo.
+    generateMessageId: randomUUID,
+    // Lê uma cópia até o fim: sem isso, quem para de ler impede onEnd de guardar a conversa e soltar o lock.
+    consumeSseStream: ({ stream }) => void consumeStream({ stream }).finally(releaseThread),
     onError: (error) => errorMessage(error, locale),
     onEnd: async ({ messages: ended }) => {
       try {
         // Falha antes de qualquer conteúdo: não grava uma resposta vazia na conversa.
-        const all = ended.filter((m) => m.role !== "assistant" || m.parts.some((p) => p.type !== "step-start"));
+        const all = ended
+          .map((m) => ({ ...m, parts: m.parts.filter((p) => !isUnfinishedTool(p)) }))
+          .filter((m) => m.role !== "assistant" || m.parts.some((p) => p.type !== "step-start"));
         const firstUserText = all
           .find((m) => m.role === "user")
           ?.parts.find((p): p is { type: "text"; text: string } => p.type === "text")?.text;
         const endedAt = Date.now();
+        const replaced = all.at(-1)?.role === "assistant" ? await replacedAnswers(threadId, all) : [];
         await db.$transaction([
+          db.chatMessage.deleteMany({ where: { threadId, id: { in: replaced } } }),
           ...all.map((m, i) => {
             const id = m.id || randomUUID();
             return db.chatMessage.upsert({

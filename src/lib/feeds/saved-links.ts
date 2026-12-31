@@ -1,6 +1,7 @@
 import "server-only";
 import { db } from "@/lib/db";
 import { accessibleArticles } from "@/lib/article-state";
+import { isUniqueConflict } from "@/lib/db-errors";
 import { articleSearchText } from "@/lib/search-text";
 import { stripHtml, truncate } from "@/lib/utils";
 import { privateFeedsAllowed } from "./net";
@@ -9,7 +10,7 @@ import { extractPage } from "./extract";
 // Links avulsos salvos para ler depois ficam num feed virtual por usuário. Ele não tem
 // assinatura: não aparece na barra lateral e o agendador nunca o atualiza; os artigos
 // continuam acessíveis porque estão salvos (e a retenção preserva salvos).
-const SAVED_LINKS_PREFIX = "urn:openrss:saved-links:";
+export const SAVED_LINKS_PREFIX = "urn:openrss:saved-links:";
 
 export const isSavedLinksFeed = (feedUrl: string) => feedUrl.startsWith(SAVED_LINKS_PREFIX);
 
@@ -64,7 +65,8 @@ export async function saveLink(userId: string, rawUrl: string, feedTitle: string
   }
 
   const feed = await savedLinksFeed(userId, feedTitle);
-  const previous = await db.article.findUnique({ where: { feedId_guid: { feedId: feed.id, guid: url } }, select: { id: true } });
+  const findSaved = () => db.article.findUnique({ where: { feedId_guid: { feedId: feed.id, guid: url } }, select: { id: true } });
+  const previous = await findSaved();
   if (previous) {
     await markSaved(userId, previous.id);
     return { articleId: previous.id, existed: true };
@@ -74,7 +76,7 @@ export async function saveLink(userId: string, rawUrl: string, feedTitle: string
   const host = new URL(page.url).hostname.replace(/^www\./, "");
   const text = page.excerpt ?? (page.html ? truncate(stripHtml(page.html), 280) : null);
   const title = page.title || host;
-  const article = await db.article.create({
+  const created = await db.article.create({
     data: {
       feedId: feed.id,
       guid: url,
@@ -90,7 +92,13 @@ export async function saveLink(userId: string, rawUrl: string, feedTitle: string
       ref: { create: {} },
     },
     select: { id: true },
+  }).catch((error) => {
+    // O mesmo link salvo duas vezes ao mesmo tempo: vale o artigo que chegou primeiro.
+    if (isUniqueConflict(error)) return null;
+    throw error;
   });
+  const article = created ?? (await findSaved());
+  if (!article) throw new Error("saved link disappeared");
   await markSaved(userId, article.id);
-  return { articleId: article.id, existed: false };
+  return { articleId: article.id, existed: !created };
 }

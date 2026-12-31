@@ -1,4 +1,5 @@
 import "server-only";
+import { setImmediate as nextTurn } from "node:timers/promises";
 import { db } from "@/lib/db";
 
 // Agrupa artigos de feeds diferentes que falam do mesmo fato, comparando as palavras
@@ -7,6 +8,8 @@ import { db } from "@/lib/db";
 /** Janela em que duas notícias podem ser o mesmo fato. */
 const WINDOW_MS = 48 * 3600_000;
 const MAX_CANDIDATES = 4000;
+/** A comparação é só CPU: a cada tantos artigos, deixa o servidor atender as requisições em espera. */
+const YIELD_EVERY = 25;
 /** Pelo menos 3 palavras em comum e 60% das palavras do título menor. */
 const MIN_SHARED = 3;
 const MIN_OVERLAP = 0.6;
@@ -62,26 +65,30 @@ type Candidate = { id: string; feedId: string; storyId: string | null; published
  */
 export async function assignStories(articleIds: string[]) {
   if (articleIds.length === 0) return 0;
+  // Ordena e exclui aqui, não no banco: com uma lista de ids, `orderBy` e `notIn` impedem o Prisma de
+  // dividir a consulta, e o SQLite a recusa a partir de cerca de mil ids.
   const fresh = await db.article.findMany({
     where: { id: { in: articleIds }, storyId: null },
     select: { id: true, feedId: true, title: true, publishedAt: true },
-    orderBy: { publishedAt: "asc" },
   });
   if (fresh.length === 0) return 0;
+  fresh.sort((a, b) => a.publishedAt.getTime() - b.publishedAt.getTime());
+  const freshIds = new Set(fresh.map((a) => a.id));
   const times = fresh.map((a) => a.publishedAt.getTime());
   const pool = await db.article.findMany({
     where: {
-      id: { notIn: fresh.map((a) => a.id) },
       publishedAt: { gte: new Date(Math.min(...times) - WINDOW_MS), lte: new Date(Math.max(...times) + WINDOW_MS) },
     },
     select: { id: true, feedId: true, title: true, storyId: true, publishedAt: true },
     orderBy: { publishedAt: "desc" },
-    take: MAX_CANDIDATES,
+    take: MAX_CANDIDATES + fresh.length,
   });
-  const candidates: Candidate[] = pool.map((a) => ({ ...a, tokens: titleTokens(a.title) }));
+  const others = pool.filter((a) => !freshIds.has(a.id)).slice(0, MAX_CANDIDATES);
+  const candidates: Candidate[] = others.map((a) => ({ ...a, tokens: titleTokens(a.title) }));
 
   let grouped = 0;
-  for (const article of fresh) {
+  for (const [i, article] of fresh.entries()) {
+    if (i % YIELD_EVERY === YIELD_EVERY - 1) await nextTurn();
     const tokens = titleTokens(article.title);
     let best: { candidate: Candidate; score: number } | null = null;
     for (const c of candidates) {

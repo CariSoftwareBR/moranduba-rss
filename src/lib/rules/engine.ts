@@ -166,14 +166,16 @@ export function compileRule(
       preparers.push((articles) => matches.prepare?.(articles.map(input)));
       return (a) => matches(input(a));
     }
-    const needle = normalizeText(c.value);
+    // "^", "`" e "´" sozinhos somem com os acentos, e texto vazio casa com tudo: compara sem tirá-los.
+    const fold = normalizeText(c.value).trim() ? normalizeText : (value: string) => value.toLowerCase();
+    const needle = fold(c.value);
     switch (c.op) {
       case "contains":
-        return (a) => normalizeText(fieldText(a, field)).includes(needle);
+        return (a) => fold(fieldText(a, field)).includes(needle);
       case "notContains":
-        return (a) => !normalizeText(fieldText(a, field)).includes(needle);
+        return (a) => !fold(fieldText(a, field)).includes(needle);
       case "equals":
-        return (a) => normalizeText(fieldText(a, field)).trim() === needle;
+        return (a) => fold(fieldText(a, field)).trim() === needle;
       default:
         return () => false;
     }

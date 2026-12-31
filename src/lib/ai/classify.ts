@@ -21,8 +21,27 @@ const schema = z.object({
   ),
 });
 
+/**
+ * Artigos sendo classificados agora ("usuário:artigo"). O botão de atualizar e o agendador pegam os
+ * mesmos artigos novos, e cada um pagaria a própria chamada. Em globalThis: o Next carrega este módulo
+ * mais de uma vez (agendador e rotas).
+ */
+const globalForClassify = globalThis as unknown as { morandubaClassifying?: Set<string> };
+const classifying = (globalForClassify.morandubaClassifying ??= new Set());
+const isFree = (userId: string) => (articleId: string) => !classifying.has(`${userId}:${articleId}`);
+
 /** Pontua artigos de acordo com os interesses do usuário e grava em UserArticle. */
 export async function classifyForUser(userId: string, articleIds: string[], opts: { enforceQuota?: boolean } = {}) {
+  const claimed = [...new Set(articleIds)].filter(isFree(userId));
+  for (const id of claimed) classifying.add(`${userId}:${id}`);
+  try {
+    return await classifyClaimed(userId, claimed, opts);
+  } finally {
+    for (const id of claimed) classifying.delete(`${userId}:${id}`);
+  }
+}
+
+async function classifyClaimed(userId: string, articleIds: string[], opts: { enforceQuota?: boolean }) {
   const settings = await db.userSettings.findUnique({ where: { userId } });
   if (!settings?.classifyEnabled || !settings.interests?.trim() || articleIds.length === 0) return 0;
 
@@ -121,7 +140,10 @@ export async function classifyPending(limit = PENDING_PER_USER) {
       orderBy: { publishedAt: "desc" },
       take: limit,
     });
-    const scored = pending.length ? await classifySafely(userId, pending.map((a) => a.id)) : 0;
+    const free = pending.map((a) => a.id).filter(isFree(userId));
+    // Tudo já está com outra chamada: não é falha do provedor.
+    if (pending.length > 0 && free.length === 0) continue;
+    const scored = free.length ? await classifySafely(userId, free) : 0;
     if (pending.length === 0 || scored > 0) {
       stalled.delete(userId);
       continue;
@@ -141,9 +163,15 @@ async function classifySafely(userId: string, articleIds: string[]) {
   }
 }
 
+/** O SQLite recusa consultas com cerca de mil ids; uma instância parada há dias recebe mais que isso. */
+const NEW_CHUNK = 500;
+
 /** Após ingest: classifica artigos novos para cada assinante com classificação ativa. */
 export async function classifyNewArticles(articleIds: string[]) {
-  if (articleIds.length === 0) return;
+  for (let i = 0; i < articleIds.length; i += NEW_CHUNK) await classifyNewChunk(articleIds.slice(i, i + NEW_CHUNK));
+}
+
+async function classifyNewChunk(articleIds: string[]) {
   const users = await db.userSettings.findMany({
     where: {
       classifyEnabled: true,

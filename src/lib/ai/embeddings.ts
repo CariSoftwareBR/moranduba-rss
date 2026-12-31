@@ -1,5 +1,5 @@
 import "server-only";
-import { embed, embedMany, type EmbeddingModel } from "ai";
+import { APICallError, embed, embedMany, type EmbeddingModel } from "ai";
 import { createOpenAI } from "@ai-sdk/openai";
 import { createOpenAICompatible } from "@ai-sdk/openai-compatible";
 import type { AiProvider, Prisma } from "@/generated/prisma/client";
@@ -70,34 +70,74 @@ export function dot(a: Float32Array, b: Float32Array) {
 export const embeddingText = (a: { title: string; snippet: string | null; contentHtml?: string | null }) =>
   truncate(`${a.title}\n${a.snippet ?? stripHtml(a.contentHtml ?? "")}`, 1500);
 
+/** Artigos cujo texto o provedor recusou ("modelo:artigo"), em memória: tentar a cada minuto só gastaria a chave. */
+const rejected = new Set<string>();
+const MAX_REJECTED = 2000;
+
+const embedTexts = async (model: EmbeddingModel, values: string[]) =>
+  (await embedMany({ model, values, maxRetries: 1, abortSignal: AbortSignal.timeout(60_000) })).embeddings;
+
+/** O pedido em si foi recusado (texto grande demais, conteúdo inválido): repetir igual não adianta. */
+const isRefusal = (error: unknown) => APICallError.isInstance(error) && [400, 413, 422].includes(error.statusCode ?? 0);
+
+/**
+ * Vetor de cada texto, ou null para os que o provedor recusa. Um texto ruim derruba o lote, então o
+ * lote é dividido ao meio até isolá-lo. Outros erros (fora do ar, chave inválida) seguem para quem chamou.
+ */
+async function embedOrReject(model: EmbeddingModel, values: string[]): Promise<(number[] | null)[]> {
+  try {
+    return await embedTexts(model, values);
+  } catch (error) {
+    if (!isRefusal(error)) throw error;
+    if (values.length === 1) return [null];
+    const half = Math.ceil(values.length / 2);
+    return [...(await embedOrReject(model, values.slice(0, half))), ...(await embedOrReject(model, values.slice(half)))];
+  }
+}
+
+async function embedBatch(model: EmbeddingModel, values: string[]): Promise<(number[] | null)[]> {
+  try {
+    return await embedTexts(model, values);
+  } catch (error) {
+    if (!isRefusal(error)) throw error;
+    // Modelo ou endereço errados também respondem 400: só procura o culpado se um texto comum passa.
+    await embedTexts(model, ["ok"]);
+    return embedOrReject(model, values);
+  }
+}
+
 /** Calcula e grava os vetores dos artigos indicados que ainda não têm vetor do modelo atual. */
 export async function embedArticles(articleIds: string[], config?: EmbeddingConfig | null) {
   const active = config === undefined ? await getEmbeddingConfig() : config;
   if (!active || articleIds.length === 0) return 0;
+  const wanted = articleIds.filter((id) => !rejected.has(`${active.key}:${id}`));
+  if (wanted.length === 0) return 0;
   const articles = await db.article.findMany({
-    where: { id: { in: articleIds }, NOT: { embedding: { modelKey: active.key } } },
+    where: { id: { in: wanted }, NOT: { embedding: { modelKey: active.key } } },
     select: { id: true, title: true, snippet: true, contentHtml: true },
   });
   let done = 0;
   for (let i = 0; i < articles.length; i += BATCH) {
     const batch = articles.slice(i, i + BATCH);
-    const { embeddings } = await embedMany({
-      model: active.model,
-      values: batch.map(embeddingText),
-      maxRetries: 1,
-      abortSignal: AbortSignal.timeout(60_000),
-    });
-    await db.$transaction(
-      batch.map((a, j) => {
-        const vector = vectorToBytes(toVector(embeddings[j]));
-        return db.articleEmbedding.upsert({
+    const embeddings = await embedBatch(active.model, batch.map(embeddingText));
+    if (rejected.size > MAX_REJECTED) rejected.clear();
+    const writes = batch.flatMap((a, j) => {
+      const values = embeddings[j];
+      if (!values) {
+        rejected.add(`${active.key}:${a.id}`);
+        return [];
+      }
+      const vector = vectorToBytes(toVector(values));
+      return [
+        db.articleEmbedding.upsert({
           where: { articleId: a.id },
           create: { articleId: a.id, modelKey: active.key, vector },
           update: { modelKey: active.key, vector, createdAt: new Date() },
-        });
-      }),
-    );
-    done += batch.length;
+        }),
+      ];
+    });
+    await db.$transaction(writes);
+    done += writes.length;
   }
   return done;
 }
@@ -113,9 +153,11 @@ export async function embedPending(limit = INDEX_PER_RUN) {
     },
     select: { id: true },
     orderBy: { publishedAt: "desc" },
-    take: limit,
+    // Os recusados continuam sem vetor: sem esta folga, eles ocupariam as vagas dos demais.
+    take: limit + rejected.size,
   });
-  return embedArticles(pending.map((a) => a.id), config);
+  const ids = pending.map((a) => a.id).filter((id) => !rejected.has(`${config.key}:${id}`));
+  return embedArticles(ids.slice(0, limit), config);
 }
 
 /**

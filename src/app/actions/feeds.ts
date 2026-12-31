@@ -99,10 +99,11 @@ export async function refreshFeedAction(feedId: string): Promise<Result<{ added:
   const sub = await db.subscription.findFirst({ where: { userId: user.id, feedId } });
   if (!sub) return { ok: false, error: (await errors())("feedNotFound") };
   const { newArticleIds, error } = await refreshFeed(feedId);
-  if (error) return { ok: false, error: localizeError(error, await getLocale()) };
   // Regras de texto antes de responder (a lista já volta filtrada); a IA segue em segundo plano.
+  // Também quando a atualização falhou no meio: os artigos já gravados não passam por aqui de novo.
   await applyRulesToArticles(newArticleIds, "ingest").catch(() => {});
   void classifyNewArticles(newArticleIds).catch(() => {});
+  if (error) return { ok: false, error: localizeError(error, await getLocale()) };
   revalidatePath("/", "layout");
   return { ok: true, added: newArticleIds.length };
 }

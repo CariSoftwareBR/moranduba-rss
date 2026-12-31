@@ -22,7 +22,8 @@ export async function setArticleStates(
   const ids = allowed.map((a) => a.id);
   const now = new Date();
   const data = {
-    ...(change.isRead !== undefined ? { isRead: change.isRead, readAt: change.isRead && !opts.automatic ? now : null } : {}),
+    // Também com `isRead: false`: a data diz que a pessoa quis assim (`markStaleUnread` respeita).
+    ...(change.isRead !== undefined ? { isRead: change.isRead, readAt: opts.automatic ? null : now } : {}),
     ...(change.isSaved !== undefined ? { isSaved: change.isSaved, savedAt: change.isSaved ? now : null } : {}),
   };
   for (let i = 0; i < ids.length; i += 500) {

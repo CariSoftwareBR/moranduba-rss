@@ -95,6 +95,9 @@ export async function pinnedFetch(
   }
 }
 
+/** Teto de uma resposta dos SDKs de IA: qualquer pessoa pode cadastrar um provedor que nunca para de enviar. */
+const MAX_SDK_RESPONSE_BYTES = 64 * 1024 * 1024;
+
 /** Adaptador Fetch padrão para SDKs que consomem o corpo depois do retorno da chamada. */
 export function createPinnedWebFetch(allowPrivateNetwork = false): typeof fetch {
   return async (input, init) => {
@@ -113,6 +116,7 @@ export function createPinnedWebFetch(allowPrivateNetwork = false): typeof fetch 
     }
 
     const reader = source.body.getReader();
+    let received = 0;
     const body = new ReadableStream<Uint8Array>({
       async pull(controller) {
         try {
@@ -121,6 +125,8 @@ export function createPinnedWebFetch(allowPrivateNetwork = false): typeof fetch 
             controller.close();
             await connection.close();
           } else {
+            received += value.byteLength;
+            if (received > MAX_SDK_RESPONSE_BYTES) throw new LocalizedError("responseTooLarge");
             controller.enqueue(value);
           }
         } catch (error) {

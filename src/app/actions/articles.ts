@@ -40,8 +40,9 @@ export async function setRead(articleId: string, isRead: boolean) {
   await assertAccess(user.id, articleId);
   await db.userArticle.upsert({
     where: { userId_articleId: { userId: user.id, articleId } },
-    create: { userId: user.id, articleId, isRead, readAt: isRead ? new Date() : null },
-    update: { isRead, readAt: isRead ? new Date() : null },
+    // `readAt` também ao desmarcar: distingue o "não lido" escolhido do artigo que ninguém abriu.
+    create: { userId: user.id, articleId, isRead, readAt: new Date() },
+    update: { isRead, readAt: new Date() },
   });
   const siblingIds = isRead ? await markStorySiblingsRead(user.id, articleId) : [];
   // Sem revalidatePath: a lista já está atualizada no cliente e a barra lateral busca só os

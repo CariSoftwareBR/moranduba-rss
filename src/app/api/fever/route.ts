@@ -1,5 +1,6 @@
 import { db } from "@/lib/db";
 import { sanitizeArticleHtml } from "@/lib/feeds/sanitize";
+import { readFormBody } from "@/lib/api/form-body";
 import { userFromFeverKey, type ApiUser } from "@/lib/api/tokens";
 import { articleIdsFromNums, ensureMissingRefs, refIdFromNum, refNums } from "@/lib/api/refs";
 import { accessibleArticles, setArticleStates } from "@/lib/article-state";
@@ -13,15 +14,14 @@ const PAGE = 50;
 const MAX_IDS = 20000;
 const secs = (d: Date | null | undefined) => (d ? Math.floor(d.getTime() / 1000) : 0);
 
+/** `null` = corpo grande demais. */
 async function params(request: Request) {
   const url = new URL(request.url);
   const all = new URLSearchParams(url.search);
   for (const key of [...all.keys()]) if (key.toLowerCase() === "api_key") all.delete(key);
   if (request.method === "POST") {
-    const type = request.headers.get("content-type") ?? "";
-    const body = type.includes("multipart/form-data")
-      ? new URLSearchParams([...(await request.formData()).entries()].map(([k, v]) => [k, String(v)]))
-      : new URLSearchParams(await request.text());
+    const body = await readFormBody(request);
+    if (!body) return null;
     for (const [k, v] of body) all.set(k, v);
   }
   return all;
@@ -141,6 +141,7 @@ async function mark(user: ApiUser, p: URLSearchParams) {
 
 async function handle(request: Request) {
   const p = await params(request);
+  if (!p) return new Response("Payload too large", { status: 413 });
   const user = await userFromFeverKey(p.get("api_key"));
   const base = { api_version: 3, auth: user ? 1 : 0 };
   if (!user) return Response.json(base);

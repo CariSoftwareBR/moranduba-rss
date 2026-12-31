@@ -205,7 +205,7 @@ export async function applyRuleToExistingAction(id: string) {
   for (const { article, candidate } of pool) if (entry.test(candidate)) byArticle.set(article.id, new Set(actions));
   await writeActions(user.id, byArticle);
   if (byArticle.size > 0) {
-    await db.rule.update({ where: { id }, data: { hitCount: { increment: byArticle.size }, lastHitAt: new Date() } });
+    await db.rule.updateMany({ where: { id }, data: { hitCount: { increment: byArticle.size }, lastHitAt: new Date() } });
   }
   revalidatePath("/", "layout");
   return { ok: true as const, count: byArticle.size };

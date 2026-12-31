@@ -2,11 +2,13 @@ import "server-only";
 import { db } from "@/lib/db";
 import { setArticleStates } from "@/lib/article-state";
 import { getAppSettings } from "@/lib/app-settings";
+import { isUniqueConflict } from "@/lib/db-errors";
 import { withLock } from "@/lib/jobs/lock";
 import { LocalizedError, serializeError } from "@/lib/localized-error";
 import { articleSearchText } from "@/lib/search-text";
 import { FetchError, privateFeedsAllowed, safeFetch, sameSite } from "./net";
 import { parseFeed, type ParsedFeed } from "./parse";
+import { SAVED_LINKS_PREFIX } from "./saved-links";
 import { assignStories } from "./stories";
 import { INGEST_UNREAD_MAX_AGE_MS, SUBSCRIBE_UNREAD_MAX_AGE_MS } from "./unread-age";
 
@@ -35,21 +37,19 @@ export function failureDelayMinutes(intervalMinutes: number, errorCount: number,
   return Math.max(backoff, Math.min(retryAfter, MAX_BACKOFF_MIN));
 }
 
-function isUniqueConflict(error: unknown) {
-  return typeof error === "object" && error !== null && "code" in error && error.code === "P2002";
-}
-
 /** `error` vem de `serializeError`: traduza com `localizeError` antes de exibir. */
-type RefreshResult = { newArticleIds: string[]; error?: string };
+type RefreshResult = { newArticleIds: string[]; error?: string }; // com erro, os ids são os gravados antes da falha
 
-/** Insere artigos novos (dedupe por feedId+guid) e retorna os ids criados. */
-export async function ingestItems(feedId: string, items: ParsedFeed["items"], retentionFrom?: Date): Promise<string[]> {
-  if (items.length === 0) return [];
+/**
+ * Insere artigos novos (dedupe por feedId+guid) e retorna os ids criados. Quem passa `created`
+ * fica com os ids já gravados mesmo se um item falhar no meio.
+ */
+export async function ingestItems(feedId: string, items: ParsedFeed["items"], retentionFrom?: Date, created: string[] = []): Promise<string[]> {
+  if (items.length === 0) return created;
   // Itens mais antigos que a retenção ficam de fora: a limpeza noturna os apagaria e, como o XML
   // ainda os traz, voltariam no refresh seguinte como "novos" (não lidos e novos para Fever/GReader).
   const cutoff = retentionFrom ?? (await retentionCutoff());
   const unique = [...new Map(items.filter((i) => i.publishedAt >= cutoff).map((i) => [i.guid, i])).values()];
-  const created: string[] = [];
   for (const item of unique) {
     const { hasPublishDate: _hasDate, ...data } = item;
     try {
@@ -116,14 +116,17 @@ async function updateChangedItems(feedId: string, items: ParsedFeed["changed"]) 
   }
 }
 
-/** Marca como lidos, para todos os assinantes, artigos deste feed publicados há mais de 14 dias. */
+/**
+ * Marca como lidos, para todos os assinantes, artigos deste feed publicados há mais de 14 dias.
+ * Menos os que a pessoa marcou como não lidos: neles `readAt` tem data (ver `setArticleStates`).
+ */
 export async function markStaleUnread(feedId: string) {
   const cutoff = new Date(Date.now() - INGEST_UNREAD_MAX_AGE_MS);
   const subs = await db.subscription.findMany({ where: { feedId }, select: { userId: true } });
   if (subs.length === 0) return;
   for (const { userId } of subs) {
     const unread = await db.article.findMany({
-      where: { feedId, publishedAt: { lt: cutoff }, NOT: { states: { some: { userId, isRead: true } } } },
+      where: { feedId, publishedAt: { lt: cutoff }, NOT: { states: { some: { userId, OR: [{ isRead: true }, { readAt: { not: null } }] } } } },
       select: { id: true },
       take: 500,
     });
@@ -159,6 +162,7 @@ async function refreshFeedUnlocked(feedId: string): Promise<RefreshResult> {
   const feed = await db.feed.findUnique({ where: { id: feedId } });
   if (!feed) return { newArticleIds: [] };
   const { refreshIntervalMinutes } = await getAppSettings();
+  const createdIds: string[] = [];
 
   try {
     const res = await safeFetch(feed.url, {
@@ -196,7 +200,7 @@ async function refreshFeedUnlocked(feedId: string): Promise<RefreshResult> {
     await fixKnownDates(feedId, parsed.known, stored);
     await backfillContentHashes(feedId, parsed.hashBackfill);
     await updateChangedItems(feedId, parsed.changed);
-    const createdIds = await ingestItems(feedId, parsed.items, cutoff);
+    await ingestItems(feedId, parsed.items, cutoff, createdIds);
     await markStaleUnread(feedId);
     const newArticleIds = await freshCreatedIds(createdIds);
     await db.feed.update({
@@ -219,7 +223,8 @@ async function refreshFeedUnlocked(feedId: string): Promise<RefreshResult> {
     const message = serializeError(err);
     const errorCount = feed.errorCount + 1;
     const backoff = failureDelayMinutes(refreshIntervalMinutes, errorCount, err);
-    await db.feed.update({
+    // updateMany: o feed pode ter sido apagado durante a busca, e isso não é erro.
+    await db.feed.updateMany({
       where: { id: feedId },
       data: {
         lastFetchedAt: new Date(),
@@ -228,7 +233,7 @@ async function refreshFeedUnlocked(feedId: string): Promise<RefreshResult> {
         nextFetchAt: new Date(Date.now() + backoff * 60_000),
       },
     });
-    return { newArticleIds: [], error: message };
+    return { newArticleIds: await freshCreatedIds(createdIds).catch(() => createdIds), error: message };
   }
 }
 
@@ -244,8 +249,13 @@ export async function refreshFeedsNow(feedIds: string[], concurrency = 4): Promi
   await Promise.all(
     Array.from({ length: Math.min(concurrency, queue.length) }, async () => {
       for (let id = queue.shift(); id; id = queue.shift()) {
-        const { newArticleIds } = await refreshFeed(id);
-        created.push(...newArticleIds);
+        // Um feed com problema não pode descartar os artigos novos dos outros.
+        try {
+          const { newArticleIds } = await refreshFeed(id);
+          created.push(...newArticleIds);
+        } catch (error) {
+          console.error(`[refresh] feed=${id}`, serializeError(error));
+        }
       }
     }),
   );
@@ -263,12 +273,16 @@ export async function refreshDueFeeds(limit = 40, concurrency = 4): Promise<stri
   return refreshFeedsNow(due.map((f) => f.id), concurrency);
 }
 
+const isHttpUrl = (url: string) => URL.canParse(url) && /^https?:$/.test(new URL(url).protocol);
+
 /** Assina um feed (criando-o globalmente se necessário) com os itens já baixados. */
 export async function subscribe(
   userId: string,
   url: string,
   opts: { folderId?: string | null; title?: string | null; parsed?: ParsedFeed } = {},
 ) {
+  // Os links salvos de cada pessoa ficam num feed interno (`urn:`): assiná-lo mostraria os de outra.
+  if (!isHttpUrl(url)) throw new LocalizedError("invalidUrl");
   let feed = await db.feed.findUnique({ where: { url } });
   let parsed = opts.parsed;
   if (!feed && !parsed) {
@@ -323,6 +337,8 @@ export async function retentionCutoff() {
 
 export async function applyRetention() {
   const cutoff = await retentionCutoff();
+  // O feed de links salvos nunca tem assinante; versões antigas deixavam assiná-lo pela URL interna.
+  await db.subscription.deleteMany({ where: { feed: { url: { startsWith: SAVED_LINKS_PREFIX } } } });
   const count = await db.$executeRaw`
     DELETE FROM "article"
     WHERE "publishedAt" < ${cutoff}

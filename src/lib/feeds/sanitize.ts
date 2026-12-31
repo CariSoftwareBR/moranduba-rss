@@ -80,9 +80,15 @@ export function sanitizeArticleHtml(html: string, baseUrl?: string | null): stri
   });
 }
 
-/** Primeira imagem do HTML (para miniaturas na lista). */
+/**
+ * Primeira imagem do HTML (para miniaturas na lista). Pula as embutidas (`data:`): são o marcador de
+ * carregamento tardio, ou megabytes que iriam junto em toda listagem.
+ */
 export function firstImage(html: string | null | undefined): string | null {
   if (!html) return null;
-  // No HTML saneado o "&" da URL vem escrito como "&amp;".
-  return /<img[^>]+src=["']([^"']+)["']/i.exec(html)?.[1].replace(/&amp;/g, "&") ?? null;
+  for (const [, src] of html.matchAll(/<img[^>]+src=["']([^"']+)["']/gi)) {
+    // No HTML saneado o "&" da URL vem escrito como "&amp;".
+    if (!/^data:/i.test(src)) return src.replace(/&amp;/g, "&");
+  }
+  return null;
 }

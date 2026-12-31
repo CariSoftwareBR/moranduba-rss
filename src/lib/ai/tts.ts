@@ -5,10 +5,12 @@ import { decrypt } from "@/lib/crypto";
 import { getUserSettings } from "@/lib/app-settings";
 import { pinnedFetch } from "@/lib/network";
 import { LocalizedError } from "@/lib/localized-error";
+import { readLimited } from "@/lib/read-limited";
 
 export const TTS_FORMATS = ["mp3", "opus", "aac", "flac", "wav", "pcm"] as const;
 export const TTS_VOICES = ["alloy", "ash", "ballad", "coral", "echo", "fable", "nova", "onyx", "sage", "shimmer"] as const;
 const SPEECH_TIMEOUT_MS = 120_000;
+const MAX_ERROR_BYTES = 64 * 1024;
 /** Teto do áudio aceito do provedor (≈ 2 h de mp3); evita esgotar a memória com respostas enormes. */
 export const MAX_AUDIO_BYTES = 100 * 1024 * 1024;
 
@@ -66,39 +68,16 @@ export async function requestSpeech(provider: TtsProvider, input: string, signal
   try {
     const response = connection.response;
     if (!response.ok) {
-      const detail = (await response.text()).slice(0, 500);
+      const body = await readLimited(response.body, MAX_ERROR_BYTES).catch(() => new Uint8Array(0));
+      const detail = new TextDecoder().decode(body).slice(0, 500);
       throw response.status === 401 || response.status === 403
         ? new LocalizedError("ttsUnauthorized")
         : new LocalizedError("ttsFailed", { status: response.status, detail: detail ? `: ${detail}` : "" });
     }
-    return await readLimited(response.body?.getReader(), MAX_AUDIO_BYTES);
+    return await readLimited(response.body, MAX_AUDIO_BYTES);
   } finally {
     await connection.close();
   }
-}
-
-/** Lê o corpo inteiro, abortando se passar de `maxBytes`. */
-async function readLimited(reader: ReadableStreamDefaultReader<Uint8Array> | undefined, maxBytes: number): Promise<Uint8Array> {
-  if (!reader) return new Uint8Array(0);
-  const chunks: Uint8Array[] = [];
-  let size = 0;
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    size += value.byteLength;
-    if (size > maxBytes) {
-      await reader.cancel();
-      throw new LocalizedError("responseTooLarge");
-    }
-    chunks.push(value);
-  }
-  const output = new Uint8Array(size);
-  let offset = 0;
-  for (const chunk of chunks) {
-    output.set(chunk, offset);
-    offset += chunk.byteLength;
-  }
-  return output;
 }
 
 /** Junta segmentos de áudio; WAV precisa de um único cabeçalho e tamanhos recalculados. */
