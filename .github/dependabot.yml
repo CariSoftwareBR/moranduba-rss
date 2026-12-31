@@ -5,6 +5,11 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 10
+    ignore:
+      # Prisma 8 only supports SQLite (our default database) in early access, has no @prisma/client 8,
+      # and Better Auth's adapter stops at Prisma 7. Remove this once all three are stable.
+      - dependency-name: "prisma"
+        update-types: ["version-update:semver-major"]
     groups:
       # These packages share types. Separate bumps nest a second copy of `ai`
       # and break `tsc` on UIMessage.
