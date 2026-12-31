@@ -5,6 +5,7 @@ import { sanitizeArticleHtml } from "@/lib/feeds/sanitize";
 import { discoverFeeds } from "@/lib/feeds/discover";
 import { subscribe } from "@/lib/feeds/refresh";
 import { localizeError } from "@/lib/localized-error";
+import { readFormBody } from "./form-body";
 import { userFromAppPassword, type ApiUser } from "./tokens";
 import { articleIdsFromNums, articleNums, ensureMissingRefs } from "./refs";
 import { accessibleArticles, setArticleStates } from "@/lib/article-state";
@@ -23,6 +24,7 @@ const MAX_ITEMS = 1000;
 const text = (body: string, status = 200) => new Response(body, { status, headers: { "content-type": "text/plain; charset=utf-8" } });
 const json = (body: unknown) => Response.json(body, { headers: { "cache-control": "private, no-store" } });
 const unauthorized = () => text("Error=BadAuthentication", 401);
+const tooLarge = () => text("Payload too large", 413);
 
 /** "user/1234/state/…" e "user/-/state/…" são equivalentes. */
 const normalizeStream = (s: string) => s.replace(/^user\/[^/]+\//, "user/-/");
@@ -41,24 +43,14 @@ function stripKey(params: URLSearchParams, name: string) {
   for (const key of [...params.keys()]) if (key.toLowerCase() === name) params.delete(key);
 }
 
-async function readPostBody(request: Request) {
-  if (request.method !== "POST") return new URLSearchParams();
-  const type = request.headers.get("content-type") ?? "";
-  const entries = type.includes("multipart/form-data")
-    ? [...(await request.formData()).entries()].map(([k, v]) => [k, String(v)] as [string, string])
-    : [...new URLSearchParams(await request.text())];
-  return new URLSearchParams(entries);
-}
-
+/** `null` = corpo grande demais. */
 async function readParams(request: Request) {
   const params = new URLSearchParams(new URL(request.url).search);
   // A senha de aplicativo não pode ir na query: ela cai em log, histórico e Referer.
   stripKey(params, "passwd");
   if (request.method === "POST") {
-    const type = request.headers.get("content-type") ?? "";
-    const body = type.includes("multipart/form-data")
-      ? [...(await request.formData()).entries()].map(([k, v]) => [k, String(v)] as [string, string])
-      : [...new URLSearchParams(await request.text())];
+    const body = await readFormBody(request);
+    if (!body) return null;
     for (const [k, v] of body) params.append(k, v);
   }
   return params;
@@ -363,7 +355,9 @@ async function streamContents(user: ApiUser, p: URLSearchParams, stream: string)
 export async function handleGReader(request: Request, path: string): Promise<Response> {
   if (path === "accounts/ClientLogin") {
     if (request.method !== "POST") return unauthorized();
-    const p = await readPostBody(request);
+    const body = await readFormBody(request);
+    if (!body) return tooLarge();
+    const p = new URLSearchParams(body);
     const password = p.get("Passwd");
     const user = await userFromAppPassword(password);
     if (!user || user.email.toLowerCase() !== (p.get("Email") ?? "").trim().toLowerCase()) return unauthorized();
@@ -373,6 +367,7 @@ export async function handleGReader(request: Request, path: string): Promise<Res
   const user = await authenticate(request);
   if (!user) return unauthorized();
   const p = await readParams(request);
+  if (!p) return tooLarge();
   const api = path.replace(/^reader\/api\/0\//, "");
   await ensureMissingRefs(user.id);
 

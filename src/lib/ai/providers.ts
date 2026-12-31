@@ -10,6 +10,7 @@ import { decrypt } from "@/lib/crypto";
 import { getAppSettings, getUserSettings } from "@/lib/app-settings";
 import { createPinnedWebFetch, pinnedFetch, resolveNetworkTarget } from "@/lib/network";
 import { LocalizedError, serializeError } from "@/lib/localized-error";
+import { readLimited } from "@/lib/read-limited";
 import { AiError, AiNotConfiguredError } from "./errors";
 
 export { AiNotConfiguredError };
@@ -80,6 +81,9 @@ export async function resolveModel(userId: string, opts: { providerId?: string; 
   return { model: createModel(provider, modelId), modelId, provider };
 }
 
+/** O catálogo do OpenRouter, o maior deles, tem menos de 1 MB. */
+const MAX_MODEL_LIST_BYTES = 10 * 1024 * 1024;
+
 export type ModelInfo = { id: string; name?: string };
 
 /** Valida o destino antes de qualquer requisição autenticada de listagem. */
@@ -125,7 +129,7 @@ export async function listModelsFor(
     const res = connection.response;
     if (res.status === 401 || res.status === 403) throw new AiError("listUnauthorized");
     if (!res.ok) throw new AiError("listFailed", { status: res.status });
-    json = (await res.json()) as typeof json;
+    json = JSON.parse(new TextDecoder().decode(await readLimited(res.body, MAX_MODEL_LIST_BYTES))) as typeof json;
   } finally {
     await connection.close();
   }

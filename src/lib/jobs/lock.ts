@@ -1,9 +1,6 @@
 import "server-only";
 import { db } from "@/lib/db";
-
-function isUniqueConflict(error: unknown) {
-  return typeof error === "object" && error !== null && "code" in error && error.code === "P2002";
-}
+import { isUniqueConflict } from "@/lib/db-errors";
 
 /** Executa fn se conseguir o lock (TTL em ms). Retorna undefined se já estava em execução. */
 export async function acquireLock(name: string, ttlMs: number): Promise<(() => Promise<void>) | null> {

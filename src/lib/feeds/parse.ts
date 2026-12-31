@@ -18,6 +18,17 @@ type CustomItem = {
   updated?: string;
 };
 
+/**
+ * Texto de um nó do xml2js. Marcação dentro do campo (`<title><b>x</b></title>`, Atom xhtml) ou só
+ * atributos (`<title type="html"/>`) chegam como objeto, e um só item assim derrubava o feed inteiro.
+ */
+function textOf(node: unknown): string | undefined {
+  if (typeof node === "string") return node;
+  if (Array.isArray(node)) return node.map((child) => textOf(child) ?? "").join(" ").trim() || undefined;
+  if (typeof node !== "object" || node === null) return undefined;
+  return textOf(Object.entries(node).filter(([key]) => key !== "$").map(([, child]) => child));
+}
+
 const parser = new Parser<Record<string, unknown>, CustomItem>({
   customFields: {
     item: [
@@ -31,6 +42,21 @@ const parser = new Parser<Record<string, unknown>, CustomItem>({
     ],
   },
 });
+
+type AtomEntry = { published?: unknown[]; updated?: unknown[]; link?: unknown[] };
+const atom = parser as unknown as { parseItemAtom(entry: AtomEntry): Record<string, unknown> };
+const parseItemAtom = atom.parseItemAtom.bind(parser);
+/** O rss-parser lança com data inválida ou `<link>` sem atributos: relê a entrada sem esses campos. */
+atom.parseItemAtom = (entry) => {
+  try {
+    return parseItemAtom(entry);
+  } catch {
+    const { published, updated, link, ...rest } = entry;
+    const links = link?.filter((l) => typeof l === "object" && l !== null && "$" in l);
+    const item = parseItemAtom(links?.length ? { ...rest, link: links } : rest);
+    return { ...item, link: item.link ?? textOf(link?.[0]), published: textOf(published?.[0]), updated: textOf(updated?.[0]) };
+  }
+};
 
 const first = <T,>(value: OneOrMany<T> | undefined): T | undefined => (Array.isArray(value) ? value[0] : value);
 
@@ -151,21 +177,23 @@ function skipDoctype(head: string, start: number): number {
 
 export async function parseFeed(xml: string, feedUrl: string, opts: ParseOptions = {}): Promise<ParsedFeed> {
   const feed = await parser.parseString(xml);
-  const siteUrl = feed.link ? safeUrl(feed.link, feedUrl) : null;
+  const feedLink = textOf(feed.link);
+  const siteUrl = feedLink ? safeUrl(feedLink, feedUrl) : null;
 
   // Fase 1 (barata): link, data e guid de cada item. A retenção filtra antes do teto, e o teto
   // fica com os mais novos — um feed antigo-primeiro não esconde o item 201.
   const all = feed.items.map((item) => {
-    const rawLink = item.link ? safeUrl(item.link, siteUrl ?? feedUrl) : null;
+    const itemLink = textOf(item.link);
+    const rawLink = itemLink ? safeUrl(itemLink, siteUrl ?? feedUrl) : null;
     const link = rawLink ? (canonicalizeUrl(rawLink) ?? rawLink) : null;
-    const rawHtml = item["content:encoded"] ?? item.content ?? item.summary ?? "";
-    const { publishedAt, hasPublishDate } = resolvePublishedAt(item, link);
-    const dateKey = hasPublishDate ? publishedAt.toISOString() : "";
-    const title = item.title ?? "";
+    const rawHtml = textOf(item["content:encoded"]) ?? textOf(item.content) ?? textOf(item.summary) ?? "";
+    const { publishedAt, hasPublishDate, statedAt } = resolvePublishedAt(item, link);
+    const dateKey = statedAt?.toISOString() ?? "";
+    const title = textOf(item.title) ?? "";
     // Sem guid/id/link: o conteúdo entra no hash para itens sem título nem data não colidirem entre si.
     const guid = itemGuid(item.guid ?? item.id, link, `${title}|${dateKey}|${rawHtml || item.contentSnippet || ""}`);
     const contentHash = createHash("sha1").update(`${title}\0${link ?? ""}\0${rawHtml}`).digest("hex");
-    return { item, link, rawHtml, publishedAt, hasPublishDate, guid, contentHash };
+    return { item, title, link, rawHtml, publishedAt, hasPublishDate, guid, contentHash };
   });
   const inWindow = opts.skipBefore ? all.filter((h) => h.publishedAt >= opts.skipBefore!) : all;
   const heads = capNewest(inWindow, MAX_PARSED_ITEMS);
@@ -178,7 +206,7 @@ export async function parseFeed(xml: string, feedUrl: string, opts: ParseOptions
 
   // Fase 2 (cara): saneamento só dos itens novos ou cujo conteúdo mudou.
   for (const head of heads) {
-    const { item, link, rawHtml, publishedAt, hasPublishDate, guid, contentHash } = head;
+    const { item, title, link, rawHtml, publishedAt, hasPublishDate, guid, contentHash } = head;
     const prev = stored?.get(guid);
     if (prev && prev.contentHash === contentHash) {
       known.push({ guid, publishedAt, hasPublishDate });
@@ -201,8 +229,8 @@ export async function parseFeed(xml: string, feedUrl: string, opts: ParseOptions
     const article: ParsedArticle = {
       guid,
       url: link,
-      title: (item.title && stripHtml(item.title)) || truncate(text, 80) || "(sem título)",
-      author: (item.creator ?? (item as { author?: string }).author)?.trim() || null,
+      title: (title && stripHtml(title)) || truncate(text, 80) || "(sem título)",
+      author: (textOf(item.creator) ?? textOf((item as { author?: unknown }).author))?.trim() || null,
       contentHtml,
       snippet: text ? truncate(text, 280) : null,
       imageUrl: imageUrl ?? null,
@@ -214,11 +242,11 @@ export async function parseFeed(xml: string, feedUrl: string, opts: ParseOptions
     else items.push(article);
   }
 
-  const feedIcon = (feed.image as { url?: string } | undefined)?.url;
+  const feedIcon = textOf((feed.image as { url?: unknown } | undefined)?.url);
   return {
-    title: feed.title?.trim() || new URL(feedUrl).hostname,
+    title: textOf(feed.title)?.trim() || new URL(feedUrl).hostname,
     siteUrl,
-    description: feed.description ?? null,
+    description: textOf(feed.description) ?? null,
     iconUrl: (feedIcon ? safeUrl(feedIcon, siteUrl ?? feedUrl) : null) ?? (siteUrl ? faviconFor(siteUrl) : null),
     items,
     changed,
@@ -247,13 +275,13 @@ export function faviconFor(siteUrl: string): string | null {
   }
 }
 
-export function parseArticleDate(value: string | undefined | null): Date | null {
-  if (!value) return null;
-  const text = value.trim();
+export function parseArticleDate(value: unknown): Date | null {
+  const text = textOf(value)?.trim();
   if (!text) return null;
-  // dd/MM/yyyy antes do Date.parse nativo, que lê 03/09 como 9 de março.
+  // dd/MM/yyyy antes do Date.parse nativo, que lê 03/09 como 9 de março. Com "mês" acima de 12 a
+  // data só pode ser americana (12/25/2026), e aí o nativo acerta.
   const br = /^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:[ T](\d{1,2}):(\d{2})(?::(\d{2}))?)?/.exec(text);
-  if (br) {
+  if (br && +br[2] <= 12) {
     const date = new Date(Date.UTC(+br[3], +br[2] - 1, +br[1], +(br[4] ?? 12), +(br[5] ?? 0), +(br[6] ?? 0)));
     return Number.isNaN(+date) ? null : date;
   }
@@ -277,6 +305,7 @@ export function dateFromUrl(url: string | null): Date | null {
   return new Date(Date.UTC(+m[1], month - 1, day, 12));
 }
 
+/** `statedAt`: a data como o feed a declara, sem trocar o futuro por "agora" (que mudaria a cada busca). */
 function resolvePublishedAt(item: CustomItem & { isoDate?: string; pubDate?: string }, link: string | null) {
   const fromFeed =
     parseArticleDate(item.published) ?? parseArticleDate(item.pubDate) ?? parseArticleDate(item.date) ?? parseArticleDate(item.isoDate);
@@ -285,10 +314,11 @@ function resolvePublishedAt(item: CustomItem & { isoDate?: string; pubDate?: str
   let resolved = fromFeed ?? fromUrl ?? fromUpdated;
   // Site bumpou <updated>/pubDate para hoje, mas a URL ainda tem a data real da matéria.
   if (resolved && fromUrl && resolved.getTime() - fromUrl.getTime() > 2 * DAY_MS) resolved = fromUrl;
-  if (!resolved) return { publishedAt: new Date(), hasPublishDate: false };
+  if (!resolved) return { publishedAt: new Date(), hasPublishDate: false, statedAt: null };
   return {
     publishedAt: resolved.getTime() > Date.now() + DAY_MS ? new Date() : resolved,
     hasPublishDate: true,
+    statedAt: resolved,
   };
 }
 

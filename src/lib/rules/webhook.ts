@@ -17,6 +17,9 @@ function articleLink(article: WebhookPayload["article"]) {
   return base ? `${base}/article/${article.id}` : (article.url ?? "");
 }
 
+/** O Slack lê `<!channel>` e `<@id>` como menções: título e nome do feed vêm de fora e entram como texto. */
+const slackText = (value: string) => value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+
 /** Monta a requisição de cada serviço. A URL informada pelo usuário é sempre o destino (ou a base dele). */
 export function buildWebhookRequest(webhookUrl: string, format: WebhookFormat, payload: WebhookPayload) {
   const url = new URL(webhookUrl);
@@ -35,9 +38,19 @@ export function buildWebhookRequest(webhookUrl: string, format: WebhookFormat, p
       };
     }
     case "discord":
-      return { url: url.toString(), body: { username: "Moranduba RSS", content: `**${rule}** · ${link ? `[${article.title}](<${link}>)` : article.title} — ${article.feed}` } };
-    case "slack":
-      return { url: url.toString(), body: { text: `*${rule}* · ${link ? `<${link}|${article.title}>` : article.title} — ${article.feed}` } };
+      return {
+        url: url.toString(),
+        body: {
+          username: "Moranduba RSS",
+          content: `**${rule}** · ${link ? `[${article.title}](<${link}>)` : article.title} — ${article.feed}`,
+          // Um título com "@everyone" não pode avisar o servidor inteiro.
+          allowed_mentions: { parse: [] },
+        },
+      };
+    case "slack": {
+      const title = slackText(article.title);
+      return { url: url.toString(), body: { text: `*${slackText(rule)}* · ${link ? `<${slackText(link)}|${title}>` : title} — ${slackText(article.feed)}` } };
+    }
     case "telegram": {
       // https://api.telegram.org/bot<token>/sendMessage?chat_id=<id>
       const chatId = url.searchParams.get("chat_id");

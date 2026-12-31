@@ -3,7 +3,7 @@ import { Cron } from "croner";
 import { tuneDatabase } from "@/lib/db";
 import { applyRetention, refreshDueFeeds } from "@/lib/feeds/refresh";
 import { classifyPending } from "@/lib/ai/classify";
-import { indexPendingEmbeddings, processNewArticles } from "@/lib/feeds/pipeline";
+import { applyTextRules, enrichNewArticles, indexPendingEmbeddings } from "@/lib/feeds/pipeline";
 import { groupRecentStories } from "@/lib/feeds/stories";
 import { fillPendingPreviewImages } from "@/lib/feeds/preview-image";
 import { runScheduledDigests } from "@/lib/ai/digest";
@@ -39,8 +39,11 @@ export async function startScheduler() {
       const created = await withLock("refresh", 10 * 60_000, () => refreshDueFeeds()).catch(log("refresh"));
       if (!created) return;
       if (created.length) console.log(`[jobs:refresh] ${created.length} artigos novos`);
+      // Fora do lock: se ele estiver ocupado (ou preso por um reinício), a IA é retomada depois, mas
+      // as regras de texto e os avisos destes artigos se perderiam.
+      await applyTextRules(created);
       await withLock("process-articles", 10 * 60_000, async () => {
-        if (created.length) await processNewArticles(created);
+        await enrichNewArticles(created);
         await classifyPending();
       }).catch(log("process"));
       await withLock("embeddings", 10 * 60_000, () => indexPendingEmbeddings()).catch(log("embeddings"));
