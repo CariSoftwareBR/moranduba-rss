@@ -4,7 +4,7 @@ storage:
   dataRoot: data
 category: social
 name: Moranduba RSS
-version: "0.1.12"
+version: "0.1.13"
 tagline: A quiet RSS reader with AI that works for you
 description: >-
   Moranduba RSS is a self-hosted RSS reader that turns hundreds of unread headlines into a short list worth your time.
@@ -37,7 +37,7 @@ description: >-
 
   After installing, open Moranduba RSS and create your account. The first account becomes the administrator.
 releaseNotes: >-
-  Security and reliability fixes. Heavy regex rules and malformed feeds, pages or OPML files no longer freeze the server, and the AI chat no longer downloads attachments by URL. Mark all as read, OPML re-import, cover images, long chats and Google Reader sync were also fixed.
+  Security and reliability fixes. Saved links can no longer be reached from another account, sync APIs limit what they read before sign-in, and a malformed item no longer breaks a whole feed. Stopping a chat answer keeps the conversation, answers are no longer duplicated, and rules are not lost when the server restarts.
 developer: CariSoftware
 website: https://github.com/CariSoftwareBR/moranduba-rss
 dependencies: []
