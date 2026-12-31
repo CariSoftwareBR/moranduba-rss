@@ -37,7 +37,7 @@ description: >-
 
   After installing, open Moranduba RSS and create your account. The first account becomes the administrator.
 releaseNotes: >-
-  Maintenance release. All libraries are up to date, with no known vulnerabilities in them. E-mail sending now refuses malformed addresses, so check that your SMTP sender is a valid address.
+  Maintenance release. Updates the libraries the app uses, with no known vulnerabilities in them. E-mail sending now refuses malformed addresses, so check that your SMTP sender is a valid address.
 developer: CariSoftware
 website: https://github.com/CariSoftwareBR/moranduba-rss
 dependencies: []

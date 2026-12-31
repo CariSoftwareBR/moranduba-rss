@@ -68,7 +68,7 @@ x-casaos:
   version: "0.1.14"
   update_at: "2026-12-31"
   release_notes:
-    en_US: Maintenance release. All libraries are up to date, with no known vulnerabilities in them. E-mail sending now refuses malformed addresses, so check that your SMTP sender is a valid address.
+    en_US: Maintenance release. Updates the libraries the app uses, with no known vulnerabilities in them. E-mail sending now refuses malformed addresses, so check that your SMTP sender is a valid address.
   website: https://github.com/CariSoftwareBR/moranduba-rss
   repo: https://github.com/CariSoftwareBR/moranduba-rss
   support: https://github.com/CariSoftwareBR/moranduba-rss/issues
