@@ -1,7 +1,7 @@
 name: moranduba-rss
 services:
   moranduba:
-    image: ghcr.io/carisoftwarebr/moranduba-rss:0.1.13
+    image: ghcr.io/carisoftwarebr/moranduba-rss:0.1.14
     restart: unless-stopped
     network_mode: bridge
     environment:
@@ -65,10 +65,10 @@ x-casaos:
   architectures:
     - amd64
     - arm64
-  version: "0.1.13"
+  version: "0.1.14"
   update_at: "2026-12-31"
   release_notes:
-    en_US: Security and reliability fixes. Saved links can no longer be reached from another account, sync APIs limit what they read before sign-in, and a malformed item no longer breaks a whole feed. Stopping a chat answer keeps the conversation, answers are no longer duplicated, and rules are not lost when the server restarts.
+    en_US: Maintenance release. Updates the libraries the app uses, with no known vulnerabilities in them. E-mail sending now refuses malformed addresses, so check that your SMTP sender is a valid address.
   website: https://github.com/CariSoftwareBR/moranduba-rss
   repo: https://github.com/CariSoftwareBR/moranduba-rss
   support: https://github.com/CariSoftwareBR/moranduba-rss/issues
